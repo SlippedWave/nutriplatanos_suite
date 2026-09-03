@@ -368,7 +368,8 @@ class RouteService
             'notes' => ['nullable', 'string', 'max:1000'],
             'boxMovements' => ['nullable', 'array'],
             'boxMovements.*.camera_id' => ['nullable', 'exists:cameras,id'],
-            'boxMovements.*.related_route_id' => ['nullable', 'exists:routes,id'],
+            // Route-to-route counterpart must be an active (open, non-deleted) route.
+            'boxMovements.*.related_route_id' => ['nullable', \Illuminate\Validation\Rule::exists('routes', 'id')->whereNull('closed_at')->whereNull('deleted_at')],
             'boxMovements.*.transfer_direction' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Models\BoxMovement::TRANSFER_DIRECTIONS))],
             'boxMovements.*.movement_type' => ['required_with:boxMovements', \Illuminate\Validation\Rule::in(array_keys(\App\Models\BoxMovement::MOVEMENT_TYPES))],
             'boxMovements.*.quantity' => ['required_with:boxMovements', 'integer', 'min:1'],

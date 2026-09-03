@@ -149,13 +149,15 @@ class Route extends Model
 
     /**
      * Lightweight list of routes usable as route-to-route transfer counterparts,
-     * shaped for passing to the box movements editor.
+     * shaped for passing to the box movements editor. Only active (open) routes
+     * are eligible — boxes cannot be transferred into a closed/cancelled route.
      *
      * @return array<int, array{id:int, title:?string, carrier_name:?string}>
      */
     public static function routeTransferOptions(int $limit = 100): array
     {
-        return self::with('carrier:id,name')
+        return self::active()
+            ->with('carrier:id,name')
             ->orderBy('created_at', 'desc')
             ->limit($limit)
             ->get(['id', 'title', 'carrier_id', 'created_at'])

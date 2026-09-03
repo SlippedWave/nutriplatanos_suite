@@ -65,7 +65,12 @@ class BoxMovementService
         $rules = [
             'camera_id'          => $cameraRequired ? 'required|exists:cameras,id' : 'nullable|exists:cameras,id',
             'route_id'           => 'required|exists:routes,id',
-            'related_route_id'   => ($isRouteTransfer ? 'required' : 'nullable') . '|exists:routes,id|different:route_id',
+            'related_route_id'   => [
+                $isRouteTransfer ? 'required' : 'nullable',
+                // Counterpart must be an active (open, non-deleted) route, and never the route itself.
+                \Illuminate\Validation\Rule::exists('routes', 'id')->whereNull('closed_at')->whereNull('deleted_at'),
+                'different:route_id',
+            ],
             'transfer_direction' => ($isRouteTransfer ? 'required' : 'nullable') . '|in:' . implode(',', array_keys(\App\Models\BoxMovement::TRANSFER_DIRECTIONS)),
             'movement_type'      => 'required|in:' . implode(',', array_keys(\App\Models\BoxMovement::MOVEMENT_TYPES)),
             'quantity'           => 'required|integer|min:1',
