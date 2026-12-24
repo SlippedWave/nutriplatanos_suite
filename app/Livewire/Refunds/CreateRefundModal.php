@@ -3,44 +3,29 @@
 namespace App\Livewire\Refunds;
 
 use App\Models\Refund;
-use App\Models\User;
+use App\Models\Sale;
 use App\Services\RefundService;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\MessageBag;
 use Livewire\Component;
-
 
 class CreateRefundModal extends Component
 {
     public bool $showCreateModal = false;
 
-    public bool $showErrorDialog = false;
-    public int $user_id;
-    public ?int $sale_id = null;
-    public ?float $refunded_amount = null;
+    public ?Sale $selectedSale = null;
+    public $refunded_amount = null;
     public string $reason = '';
     public array $refund_products = [];
-    public string $refund_method = '';
+    public string $refund_method = 'discount';
+    public string $settlement_method = '';
+    public ?string $errorMessage = null;
 
     protected RefundService $refundService;
 
-    public $users = [];
-    public array $refund_methods = Refund::REFUND_METHODS;
-
-    public function mount()
-    {
-        $this->users = User::where('active', true)->get();
-    }
-
     protected $listeners = [
         'open-create-refund-modal' => 'openCreateRefundModal',
-        'refund-creation-failed' => 'showError',
     ];
-
-    public function showError($message)
-    {
-        session()->flash('error', $message);
-    }
 
     public function boot()
     {
@@ -49,64 +34,62 @@ class CreateRefundModal extends Component
 
     public function openCreateRefundModal(int $sale_id)
     {
-        $this->showCreateModal = true;
-        $this->reset(['user_id', 'sale_id', 'refunded_amount', 'reason']);
-        $this->refund_method = array_key_first(Refund::REFUND_METHODS);
-        $this->user_id = Auth::id();
-        $this->sale_id = $sale_id;
+        $sale = Sale::with(['customer', 'productList'])->findOrFail($sale_id);
+        Gate::authorize('refund', $sale);
+
+        $this->reset(['refunded_amount', 'reason', 'settlement_method', 'errorMessage']);
         $this->resetValidation();
-        
+        $this->selectedSale = $sale;
+        // A fully paid sale has no debt to discount: only a return makes sense.
+        $this->refund_method = $sale->remaining_balance > 0.01 ? 'discount' : 'product';
+        // Start from what was sold; the user lowers quantities or removes lines.
+        $this->refund_products = $sale->productList->map(fn ($line) => [
+            'product_id' => $line->product_id,
+            'quantity' => $line->quantity,
+            'price_per_unit' => $line->price_per_unit,
+        ])->all();
+        $this->showCreateModal = true;
     }
 
     public function createRefund()
     {
-        try {
-            $response = $this->refundService->createRefund($this->getFormData());
-
-            if ($response['success']) {
-                $this->resetValidation();
-                $this->dispatch('refunds-info-updated', $response);
-                $this->showCreateModal = false;
-                return;
-            }
-
-            if (($response['type'] ?? 'exception') === 'validation-exception') {
-                $this->setErrorBag(new MessageBag($response['validation-errors'] ?? []));
-                $this->dispatch('refund-creation-failed', $response['message'] ?? 'Refund creation failed');
-                return;
-            }
-
-        } catch (\Exception $e) {
-            $this->dispatch('refund-creation-failed', $e->getMessage());
-        }
-    }
-
-    public function getFormData()
-    {
-        $validProducts = array_filter($this->refund_products, function ($product) {
-            return isset($product['product_id']) && $product['quantity'] > 0 && $product['price_per_unit'] > 0;
-        });
-
-        $totalAmount = array_reduce($validProducts, function ($carry, $product) {
-            return $carry + ($product['quantity'] * $product['price_per_unit']);
-        }, 0.00);
-
-        if ($this->refund_method === 'product') {
-            $this->refunded_amount = $totalAmount;
+        if (!$this->selectedSale) {
+            return;
         }
 
-        return [
-            'user_id' => $this->user_id ?? Auth::user()->id,
-            'sale_id' => $this->sale_id,
-            'products' => array_values($validProducts),
-            'refunded_amount' => $this->refunded_amount,
+        $this->resetValidation();
+        $this->errorMessage = null;
+
+        $response = $this->refundService->createRefund([
+            'sale_id' => $this->selectedSale->id,
             'refund_method' => $this->refund_method,
+            'refunded_amount' => $this->refunded_amount,
+            'settlement_method' => $this->settlement_method ?: null,
             'reason' => $this->reason,
-        ];
+            'products' => array_values(array_filter($this->refund_products, fn ($line) => !empty($line['product_id']))),
+        ]);
+
+        if (!$response['success']) {
+            $this->errorMessage = $response['message'];
+            $this->setErrorBag(new MessageBag($response['validation-errors'] ?? []));
+            return;
+        }
+
+        $this->dispatch('refunds-info-updated');
+        $this->dispatch('show-message-banner', [
+            'text' => $response['message'],
+            'type' => 'success',
+            'duration' => 8000,
+            'bannerId' => 'sales',
+        ]);
+        $this->showCreateModal = false;
     }
 
     public function render()
     {
-        return view('livewire.refunds.create-refund-modal');
+        return view('livewire.refunds.create-refund-modal', [
+            'refund_methods' => Refund::REFUND_METHODS,
+            'settlement_methods' => Refund::SETTLEMENT_METHODS,
+        ]);
     }
 }

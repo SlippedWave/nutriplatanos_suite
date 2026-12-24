@@ -94,7 +94,7 @@
     <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg mt-2">
         <div class="flex justify-between items-center">
             <span class="text-sm font-medium text-blue-900">
-                Total de pagos:
+                Total de pagos (sin contar saldo a favor):
             </span>
             <span class="text-lg font-bold text-blue-900">
                 ${{ number_format($totalAmount, 2) }}

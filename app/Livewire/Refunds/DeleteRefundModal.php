@@ -10,6 +10,7 @@ class DeleteRefundModal extends Component
 {
     public bool $showDeleteModal = false;
     public ?Refund $selectedRefund = null;
+    public ?string $errorMessage = null;
 
     protected RefundService $refundService;
 
@@ -24,21 +25,33 @@ class DeleteRefundModal extends Component
 
     public function openDeleteRefundModal(int $refund_id)
     {
-        $this->selectedRefund = Refund::find($refund_id);
+        $this->errorMessage = null;
+        $this->selectedRefund = Refund::findOrFail($refund_id);
         $this->showDeleteModal = true;
     }
 
     public function deleteRefund(): void
     {
-        try {
-            if ($this->selectedRefund) {
-                $this->refundService->deleteRefund($this->selectedRefund->id);
-                $this->dispatch('refunds-info-updated');
-                $this->showDeleteModal = false;
-            }
-        } catch (\Exception $e) {
-            $this->dispatch('refund-deletion-failed', $e->getMessage());
+        if (!$this->selectedRefund) {
+            return;
         }
+
+        $response = $this->refundService->deleteRefund($this->selectedRefund->id);
+
+        if (!$response['success']) {
+            $this->errorMessage = $response['message'];
+            return;
+        }
+
+        $this->dispatch('refunds-info-updated');
+        $this->dispatch('show-message-banner', [
+            'text' => $response['message'],
+            'type' => 'success',
+            'duration' => 5000,
+            'bannerId' => 'sales',
+        ]);
+        $this->selectedRefund = null;
+        $this->showDeleteModal = false;
     }
 
     public function render()

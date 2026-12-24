@@ -4,6 +4,8 @@
         <flux:heading size="lg">{{ __('Agregar Pago') }}</flux:heading>
     </div>
 
+    <livewire:alerts.message-banner wire:key="message-banner-sales" banner-id="sales" />
+
     <div class="space-y-4">
 
         @if ($selectedSale)
@@ -28,13 +30,18 @@
                     <div>
                         <span class="text-blue-700">Pagado:</span>
                         <span
-                            class="text-blue-900 font-medium">${{ number_format($selectedSale->total_paid, 2) }}</span>
+                            class="text-blue-900 font-medium">${{ number_format($selectedSale->net_paid, 2) }}</span>
                     </div>
                     <div class="col-span-2">
                         <span class="text-blue-700">Saldo Pendiente:</span>
                         <span
                             class="text-blue-900 font-bold text-lg">${{ number_format($selectedSale->remaining_balance, 2) }}</span>
                     </div>
+                    @if ($customerCredit > 0)
+                        <div class="col-span-2 text-green-700">
+                            Saldo a favor disponible: <strong>${{ number_format($customerCredit, 2) }}</strong>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -56,7 +63,7 @@
                 <flux:field>
                     <flux:select wire:model="payment_method" label="{{ __('Método de Pago') }}" required>
                         @foreach ($paymentMethods as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
+                            <option value="{{ $value }}">{{ $label }}{{ $value === 'credit' ? ' ($' . number_format($customerCredit, 2) . ')' : '' }}</option>
                         @endforeach
                     </flux:select>
                 </flux:field>

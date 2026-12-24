@@ -12,11 +12,7 @@ class RefundVisualizer extends Component
     public ?Refund $refund = null;
 
     protected $listeners = [
-        '$refresh',
-        'refund-created' => 'reload',
-        'refund-updated' => 'reload',
-        'refund-deleted' => 'reload',
-        'refresh-refund-visualizer' => 'reload',
+        'refunds-info-updated' => 'reload',
     ];
 
     public function mount(int $sale_id): void
@@ -34,7 +30,6 @@ class RefundVisualizer extends Component
     {
         $this->refund = Refund::with('productList.product')
             ->where('sale_id', $this->sale_id)
-            ->whereNull('deleted_at')
             ->first();
     }
 

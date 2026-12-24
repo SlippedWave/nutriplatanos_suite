@@ -18,7 +18,6 @@ class CreateSaleModal extends Component
     public ?int $contextRouteId = null;
     public ?int $contextCustomerId = null;
 
-    public $customers = [];
     public $routes = [];
     public array $paymentMethods = [];
 
@@ -72,9 +71,8 @@ class CreateSaleModal extends Component
         $this->contextRouteId = $contextRouteId;
         $this->contextCustomerId = $contextCustomerId;
 
-        $this->customers = Customer::where('active', true)->get();
         $this->routes = Route::where('status', 'active')->get();
-        $this->paymentMethods = SalePayment::PAYMENT_METHODS;
+        $this->paymentMethods = SalePayment::incomeMethods();
 
         $this->route_id = $contextRouteId;
         $this->customer_id = $contextCustomerId;
@@ -88,6 +86,7 @@ class CreateSaleModal extends Component
         $this->reset([
             'payment_status',
             'paid_amount',
+            'payment_method',
             'notes',
             'saleProducts',
             'box_balance_delivered',
@@ -160,9 +159,7 @@ class CreateSaleModal extends Component
         return [
             'customer_id' => $this->customer_id,
             'route_id' => $this->route_id,
-            'payment_status' => $this->payment_status,
-            'total_amount' => $totalAmount,
-            'total_amount_excluding_refunds' => $totalAmount,
+            'payment_method' => $this->payment_method,
             'paid_amount' => match ($this->payment_status) {
                 'partial' => $this->paid_amount,
                 'paid' => $totalAmount,
@@ -177,6 +174,10 @@ class CreateSaleModal extends Component
 
     public function render()
     {
-        return view('livewire.sales.create-sale-modal');
+        return view('livewire.sales.create-sale-modal', [
+            'customers' => $this->contextCustomerId
+                ? []
+                : Customer::where('active', true)->orderBy('name')->get(['id', 'name'])->toArray(),
+        ]);
     }
 }

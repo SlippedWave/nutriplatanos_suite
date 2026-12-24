@@ -72,14 +72,16 @@ new class extends Component {
     </div>
 
 
-    @livewire('notes.notes-displayer', ['notable_type' => Customer::class, 'notable_id' => $customer->id])
+    @livewire('notes.notes-displayer', ['notable_type' => Customer::class, 'notable_id' => $customer->id], key('notes-displayer'))
 
-    <livewire:customers.create-box-balance-adjustment-modal />
+    <livewire:customers.create-box-balance-adjustment-modal wire:key="create-box-balance-adjustment-modal" />
+
+    <livewire:customers.account-statement wire:key="account-statement" :customer-id="$customer->id" />
 
     <!-- Sales History Section -->
     <div class="mt-8">
         <h3 class="text-lg font-medium text-gray-900 mb-4">Historial de Ventas</h3>
-        @livewire('sales.tables.sales-table', ['customer_id' => $customer->id])
+        @livewire('sales.tables.sales-table', ['customer_id' => $customer->id], key('sales-table'))
     </div>
 </section>
 

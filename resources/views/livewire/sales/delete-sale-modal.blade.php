@@ -6,7 +6,9 @@
 
     @if ($selectedSale)
         <div class="space-y-4">
-            <div class="bg-danger-50 border border-danger-800 rounded-md p-4">
+            <x-modal-error :message="$blockReason" />
+
+            <div @class(['bg-danger-50 border border-danger-800 rounded-md p-4', 'hidden' => $blockReason])>
                 <div class="flex">
                     <div class="flex-shrink-0">
                         <flux:icon.exclamation-triangle class="h-5 w-5 text-red-400" />
@@ -88,7 +90,7 @@
                 </div>
             @endif
 
-            <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+            <div @class(['bg-yellow-50 border border-yellow-200 rounded-md p-4', 'hidden' => $blockReason])>
                 <div class="flex">
                     <div class="flex-shrink-0">
                         <flux:icon.information-circle class="h-5 w-5 text-yellow-400" />
@@ -109,10 +111,11 @@
 
     <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 pt-4">
         <flux:button wire:click="$set('showDeleteModal', false)" variant="outline" class="w-full sm:w-auto">
-            {{ __('Cancelar') }}
+            {{ $blockReason ? __('Cerrar') : __('Cancelar') }}
         </flux:button>
 
-        <flux:button wire:click="deleteSale" variant="danger" class="w-full sm:w-auto">
+        <flux:button wire:click="deleteSale" variant="danger" class="w-full sm:w-auto"
+            :disabled="(bool) $blockReason">
             {{ __('Eliminar Venta') }}
         </flux:button>
     </div>

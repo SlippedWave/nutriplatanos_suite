@@ -3,16 +3,22 @@
 namespace App\Services;
 
 use App\Models\Note;
-use App\Models\ProductList;
 use App\Models\Refund;
 use App\Models\Sale;
+use App\Services\Concerns\RunsServiceActions;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class RefundService
 {
-    public function createRefundNote(Refund $refund, String $noteContent): void
+    use RunsServiceActions;
+
+    public function __construct(private CustomerCreditService $credits) {}
+
+    public function createRefundNote(Refund $refund, string $noteContent): void
     {
         Note::create([
             'notable_id' => $refund->id,
@@ -25,189 +31,248 @@ class RefundService
 
     public function createRefund(array $data): array
     {
-        try {
+        return $this->runAction('Error al crear la devolución', function () use ($data) {
             $validated = $this->validateRefundData($data);
+            $sale = $this->lockAuthorizedSale((int) $validated['sale_id']);
 
-            $sale = Sale::findOrFail($validated['sale_id']);
-            $this->validateRefundAgainstSale($sale, $validated['refund_method'], (float) $validated['refunded_amount']);
-
-            DB::beginTransaction();
-
-            $refundData = collect($validated)->except('products')->toArray();
-            $refund = Refund::create($refundData);
-
-            if (!empty($validated['products'])) {
-                $this->createProductList($refund, $validated['products']);
+            if ($sale->hasRefund()) {
+                throw ValidationException::withMessages([
+                    'sale_id' => 'Esta venta ya tiene una devolución. Edita la existente en lugar de crear otra.',
+                ]);
             }
 
-            // Reflect the refund on the sale it belongs to.
+            $attributes = $this->resolveRefund($sale, $validated);
+            $refund = Refund::create([...$attributes, 'sale_id' => $sale->id, 'user_id' => Auth::id()]);
+            $this->replaceProductList($refund, $validated);
+            $this->syncCredit($sale, $refund, 0.0);
             $sale->recalculateRefundTotals();
 
-            DB::commit();
+            $this->createRefundNote($refund, 'Devolución creada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
-                'message' => 'Reembolso creado exitosamente.',
+                'type' => 'success',
+                'message' => 'Devolución registrada exitosamente.' . $this->settlementSummary($refund),
                 'refund' => $refund,
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error de validación. Hay ' . count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors(),
-                'type' => 'validation-exception'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al crear el reembolso: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+        });
     }
 
     public function updateRefund(Refund $refund, array $data): array
     {
-        try {
-            $validated = $this->validateRefundData($data);
+        return $this->runAction('Error al actualizar la devolución', function () use ($refund, $data) {
+            $sale = $this->lockAuthorizedSale((int) $refund->sale_id);
+            // Re-read under the lock: the credit delta depends on current values.
+            $refund = Refund::findOrFail($refund->id);
+            $validated = $this->validateRefundData([...$data, 'sale_id' => $sale->id]);
 
-            $sale = Sale::findOrFail($validated['sale_id']);
-            $this->validateRefundAgainstSale($sale, $validated['refund_method'], (float) $validated['refunded_amount']);
-
-            DB::beginTransaction();
-
-            $refundData = collect($validated)->except('products')->toArray();
-            $refund->update($refundData);
-            $this->createRefundNote($refund, "Reembolso actualizado el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
-
-            $refund->productList()->delete();
-
-            if (!empty($validated['products'])) {
-                $this->createProductList($refund, $validated['products']);
-            }
-
-            // Re-sync the sale with the refund's new amount/method.
+            $previousCredit = $this->creditGranted($refund);
+            $refund->update($this->resolveRefund($sale, $validated));
+            $this->replaceProductList($refund, $validated);
+            $this->syncCredit($sale, $refund, $previousCredit);
             $sale->recalculateRefundTotals();
 
-            DB::commit();
+            $this->createRefundNote($refund, 'Devolución actualizada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
+                'type' => 'success',
                 'refund' => $refund,
-                'message' => 'Reembolso actualizado exitosamente.'
+                'message' => 'Devolución actualizada exitosamente.' . $this->settlementSummary($refund),
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'validation-exception',
-                'message' => 'Error de validación. Hay ' . count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors()
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'exception',
-                'message' => 'Error al actualizar el reembolso: ' . $e->getMessage()
-            ];
-        }
+        });
     }
 
     public function deleteRefund(int $id): array
     {
-        try {
+        return $this->runAction('Error al eliminar la devolución', function () use ($id) {
+            $sale = $this->lockAuthorizedSale((int) Refund::findOrFail($id)->sale_id);
             $refund = Refund::findOrFail($id);
-            $sale = $refund->sale;
 
-            DB::beginTransaction();
+            $this->credits->record(
+                $sale->customer_id,
+                -$this->creditGranted($refund),
+                "Devolución eliminada de la venta #{$sale->id}",
+                refund: $refund,
+                errorKey: 'settlement_method',
+            );
+
             $refund->delete();
+            $sale->recalculateRefundTotals();
 
-            $this->createRefundNote($refund, 'Reembolso eliminado el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createRefundNote($refund, 'Devolución eliminada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
-            // Reverse the refund's effect on the sale now that it is gone.
-            $sale?->recalculateRefundTotals();
+            return ['success' => true, 'type' => 'success', 'message' => 'Devolución eliminada exitosamente.'];
+        });
+    }
 
-            DB::commit();
+    private function lockAuthorizedSale(int $saleId): Sale
+    {
+        $sale = Sale::lockForUpdate()->findOrFail($saleId);
 
-            return [
-                'success' => true,
-                'message' => 'Reembolso eliminado exitosamente.'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al eliminar el reembolso: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
+        if (Gate::denies('refund', $sale)) {
+            throw new AuthorizationException('Solo puedes gestionar devoluciones de ventas de tus rutas.');
         }
+
+        return $sale;
     }
 
     private function validateRefundData(array $data): array
     {
-        $rules = [
-            'refund_method' => 'required|in:' . implode(',', array_keys(Refund::REFUND_METHODS)),
-            'refunded_amount' => 'required|numeric|min:0',
-            'reason' => 'required|string|max:255',
-            'user_id' => 'required|exists:users,id',
-            'sale_id' => 'required|exists:sales,id'
-        ];
+        $isProduct = ($data['refund_method'] ?? null) === 'product';
 
-        if ($data['refund_method'] === 'product') {
-            $rules['products'] = 'required|array|min:1';
-            $rules['products.*.product_id'] = 'required|exists:products,id';
-            $rules['products.*.quantity'] = 'required|integer|min:1';
-            $rules['products.*.price_per_unit'] = 'required|numeric|min:0';
-        } else {
-            $rules['products'] = 'nullable|array';
-        }
-
-        return validator($data, $rules)->validate();
+        return validator($data, [
+            'refund_method' => ['required', Rule::in(array_keys(Refund::REFUND_METHODS))],
+            'settlement_method' => ['nullable', Rule::in(array_keys(Refund::SETTLEMENT_METHODS))],
+            'refunded_amount' => [$isProduct ? 'nullable' : 'required', 'numeric', 'min:0.01'],
+            'reason' => ['required', 'string', 'max:255'],
+            'sale_id' => ['required', 'exists:sales,id'],
+            'products' => $isProduct ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'products.*.product_id' => ['required', 'exists:products,id'],
+            'products.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'products.*.price_per_unit' => ['required', 'numeric', 'min:0.01'],
+        ], [
+            'refunded_amount.*' => 'Indica un monto mayor que 0.',
+            'reason.required' => 'Escribe la razón de la devolución.',
+            'products.required' => 'Agrega al menos un producto devuelto.',
+            'products.*.quantity.*' => 'La cantidad devuelta debe ser mayor que 0.',
+            'products.*.price_per_unit.*' => 'El precio debe ser mayor que 0.',
+            'settlement_method.in' => 'Selecciona una forma de reintegro válida.',
+        ])->validate();
     }
 
     /**
-     * Enforce the business rules that tie a refund to its sale:
-     *  - Discounts may only be applied while the sale still has an outstanding
-     *    gross balance (i.e. pending or partial — not fully paid).
-     *  - A refund of any method may not exceed the amount still pending, since
-     *    there is no cash-back mechanism for the resulting overpayment.
+     * Work out the refund's amount and how much already-paid money goes back.
      *
-     * Both checks use the gross product value minus payments so they are stable
-     * whether or not a refund already exists on the sale (create vs. update).
+     *  - Discounts only lower an outstanding debt, so they cannot exceed it.
+     *  - Product returns can cover the whole sale. They first cancel debt; what
+     *    the customer paid beyond the new total is settled in cash or as credit.
      */
-    private function validateRefundAgainstSale(Sale $sale, string $method, float $amount): void
+    private function resolveRefund(Sale $sale, array $validated): array
     {
         $gross = (float) $sale->productList()->sum('total_price');
-        $paid = (float) $sale->payments()->sum('amount');
-        $pending = max(0.0, $gross - $paid);
+        $paid = $sale->total_paid;
+        $method = $validated['refund_method'];
+        $settled = 0.0;
 
-        if ($method === 'discount' && $paid >= $gross - 0.01) {
-            throw ValidationException::withMessages([
-                'refund_method' => 'Solo se pueden aplicar descuentos a ventas pendientes o con pago parcial.',
-            ]);
+        if ($method === 'discount') {
+            $amount = round((float) $validated['refunded_amount'], 2);
+            $pending = max(0.0, $gross - $paid);
+
+            if ($pending <= 0.01) {
+                throw ValidationException::withMessages([
+                    'refund_method' => 'Solo se pueden aplicar descuentos a ventas pendientes o con pago parcial.',
+                ]);
+            }
+            if ($amount > $pending + 0.01) {
+                throw ValidationException::withMessages([
+                    'refunded_amount' => 'El descuento no puede exceder el monto pendiente de $' . number_format($pending, 2) . '.',
+                ]);
+            }
+        } else {
+            $amount = $this->validateReturnedProducts($sale, $validated['products']);
+            $settled = max(0.0, round($paid - max(0.0, $gross - $amount), 2));
+
+            if ($settled > 0 && empty($validated['settlement_method'])) {
+                throw ValidationException::withMessages([
+                    'settlement_method' => 'El cliente ya pagó $' . number_format($settled, 2)
+                        . ' de lo devuelto. Indica si se devuelve en efectivo o como saldo a favor.',
+                ]);
+            }
         }
 
-        if ($amount > $pending + 0.01) {
-            throw ValidationException::withMessages([
-                'refunded_amount' => 'El monto del reembolso no puede exceder el monto pendiente de $' . number_format($pending, 2) . '.',
-            ]);
-        }
+        return [
+            'refund_method' => $method,
+            'refunded_amount' => $amount,
+            'settlement_method' => $settled > 0 ? $validated['settlement_method'] : null,
+            'settled_amount' => $settled,
+            'reason' => $validated['reason'],
+        ];
     }
 
-    private function createProductList(Refund $refund, array $products): void
+    /**
+     * Returned lines must have been sold, in at most the quantity and price of
+     * the sale. Returns their total value.
+     */
+    private function validateReturnedProducts(Sale $sale, array $products): float
     {
-        foreach ($products as $productData) {
-            ProductList::create([
-                'listable_type' => Refund::class,
-                'listable_id' => $refund->id,
-                'product_id' => $productData['product_id'],
-                'quantity' => $productData['quantity'],
-                'price_per_unit' => $productData['price_per_unit']
+        $sold = $sale->productList()->with('product')->get()->groupBy('product_id');
+
+        foreach (collect($products)->groupBy('product_id') as $productId => $lines) {
+            $soldLines = $sold->get($productId);
+            if (!$soldLines) {
+                throw ValidationException::withMessages(['products' => 'Solo se pueden devolver productos incluidos en la venta.']);
+            }
+
+            $name = $soldLines->first()->product->name ?? 'producto';
+            $soldQuantity = (float) $soldLines->sum('quantity');
+            if ((float) $lines->sum('quantity') > $soldQuantity + 0.001) {
+                throw ValidationException::withMessages([
+                    'products' => "No se pueden devolver más de {$soldQuantity} unidades de {$name}.",
+                ]);
+            }
+            if ((float) $lines->max('price_per_unit') > (float) $soldLines->max('price_per_unit') + 0.001) {
+                throw ValidationException::withMessages([
+                    'products' => "El precio de devolución de {$name} no puede ser mayor al de la venta.",
+                ]);
+            }
+        }
+
+        $amount = round(collect($products)->sum(
+            fn ($line) => (float) $line['quantity'] * (float) $line['price_per_unit']
+        ), 2);
+
+        if ($amount > (float) $sale->productList()->sum('total_price') + 0.01) {
+            throw ValidationException::withMessages(['products' => 'La devolución no puede exceder el total de la venta.']);
+        }
+
+        return $amount;
+    }
+
+    private function creditGranted(Refund $refund): float
+    {
+        return $refund->settlement_method === 'credit' ? (float) $refund->settled_amount : 0.0;
+    }
+
+    /** Append the difference between the credit already granted and the new one. */
+    private function syncCredit(Sale $sale, Refund $refund, float $previousCredit): void
+    {
+        $this->credits->record(
+            $sale->customer_id,
+            $this->creditGranted($refund) - $previousCredit,
+            ($previousCredit > 0 ? 'Ajuste de devolución' : 'Devolución') . " de la venta #{$sale->id}",
+            refund: $refund,
+            errorKey: 'settlement_method',
+        );
+    }
+
+    private function settlementSummary(Refund $refund): string
+    {
+        if ((float) $refund->settled_amount <= 0) {
+            return '';
+        }
+
+        $amount = '$' . number_format((float) $refund->settled_amount, 2);
+
+        return $refund->settlement_method === 'cash'
+            ? " Entrega {$amount} en efectivo al cliente."
+            : " Se abonaron {$amount} al saldo a favor del cliente.";
+    }
+
+    private function replaceProductList(Refund $refund, array $validated): void
+    {
+        $refund->productList()->delete();
+
+        if ($validated['refund_method'] !== 'product') {
+            return;
+        }
+
+        foreach ($validated['products'] as $line) {
+            $refund->productList()->create([
+                'product_id' => $line['product_id'],
+                'quantity' => $line['quantity'],
+                'price_per_unit' => $line['price_per_unit'],
             ]);
         }
     }
-
 }

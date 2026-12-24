@@ -95,20 +95,35 @@ class Customer extends Model
         return $this->active;
     }
 
-    /** 
+    /**
      * Get the pending and partial sales for this customer.
      */
     public function pendingAndPartialSales()
     {
-        return $this->sales()->where('payment_status', 'pending')->orWhere('payment_status', 'partial');
+        return $this->sales()->whereIn('payment_status', ['pending', 'partial']);
     }
 
     /**
-     * Get the pending amount for this customer.
+     * What the customer still owes across all their sales.
      */
     public function pendingAmount(): float
     {
-        return $this->pendingAndPartialSales()->sum('total_amount') - $this->pendingAndPartialSales()->sum('paid_amount');
+        return (float) $this->pendingAndPartialSales()
+            ->selectRaw('COALESCE(SUM(total_amount_excluding_refunds - paid_amount), 0) as debt')
+            ->value('debt');
+    }
+
+    public function credits()
+    {
+        return $this->hasMany(CustomerCredit::class);
+    }
+
+    /**
+     * Credit in the customer's favour, available to pay sales.
+     */
+    public function creditBalance(): float
+    {
+        return round((float) $this->credits()->sum('amount'), 2);
     }
 
     public function boxMovements()

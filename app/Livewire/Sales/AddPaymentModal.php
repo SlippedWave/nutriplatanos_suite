@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Services\SalePaymentService;
 use Illuminate\Support\MessageBag;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class AddPaymentModal extends Component
@@ -19,13 +20,12 @@ class AddPaymentModal extends Component
         return [
             'amount' => 'required|numeric|min:0.01|max:999999.99',
             'payment_date' => 'required|date|before_or_equal:today',
-            'payment_method' => 'required|in:cash,transfer,check,card,other',
+            'payment_method' => 'required|in:cash,transfer,check,card,other,credit',
             'payment_route_id' => 'nullable|exists:routes,id',
             'payment_notes' => 'nullable|string|max:1000',
         ];
     }
 
-    public $paymentMethods = [];
     public $routes = [];
 
     /**
@@ -70,14 +70,16 @@ class AddPaymentModal extends Component
     public function mount($contextRouteId)
     {
         $this->routes = Route::where('status', 'active')->get();
-        $this->paymentMethods = SalePayment::PAYMENT_METHODS;
         $this->contextRouteId = $contextRouteId;
     }
 
     public function openAddPaymentModal($saleId)
     {
+        $sale = Sale::with(['productList', 'payments', 'customer'])->findOrFail($saleId);
+        Gate::authorize('collect', $sale);
+
+        $this->selectedSale = $sale;
         $this->showAddPaymentModal = true;
-        $this->selectedSale = Sale::with(['productList', 'payments'])->findOrFail($saleId);
         $this->payment_date = now()->toDateString();
         $this->payment_route_id = $this->contextRouteId ?? '';
         $this->reset([
@@ -180,6 +182,11 @@ class AddPaymentModal extends Component
 
     public function render()
     {
-        return view('livewire.sales.add-payment-modal');
+        $credit = $this->selectedSale?->customer?->creditBalance() ?? 0.0;
+
+        return view('livewire.sales.add-payment-modal', [
+            'customerCredit' => $credit,
+            'paymentMethods' => $credit > 0 ? SalePayment::PAYMENT_METHODS : SalePayment::incomeMethods(),
+        ]);
     }
 }

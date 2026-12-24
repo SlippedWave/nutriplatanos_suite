@@ -2,7 +2,7 @@
     @if ($refund)
         <div>
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-medium text-gray-900">Reembolso</h3>
+                <h3 class="text-lg font-medium text-gray-900">Devolución</h3>
                 <div class="flex gap-2">
                     <flux:button size="sm" variant="ghost" icon="pencil"
                         wire:click="$dispatch('open-update-refund-modal', { refund_id: {{ $refund->id }} })"
@@ -26,11 +26,22 @@
                 </div>
 
                 <div class="flex items-center justify-between">
-                    <span class="text-sm font-medium text-orange-900">Monto reembolsado</span>
+                    <span class="text-sm font-medium text-orange-900">Monto</span>
                     <span class="text-sm font-bold text-orange-900">
                         ${{ number_format($refund->refunded_amount, 2) }}
                     </span>
                 </div>
+
+                @if ($refund->settled_amount > 0)
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-medium text-orange-900">
+                            {{ $refund->settlement_method === 'cash' ? 'Devuelto en efectivo' : 'Abonado a saldo a favor' }}
+                        </span>
+                        <span class="text-sm font-bold text-orange-900">
+                            ${{ number_format($refund->settled_amount, 2) }}
+                        </span>
+                    </div>
+                @endif
 
                 <div>
                     <span class="text-sm font-medium text-orange-900">Razón</span>
@@ -71,7 +82,7 @@
             <flux:button size="sm" variant="ghost" icon="arrow-uturn-left"
                 wire:click="$dispatch('open-create-refund-modal', { sale_id: {{ $sale_id }} })"
                 class="text-orange-600 hover:text-orange-700">
-                {{ __('Agregar reembolso') }}
+                {{ __('Registrar devolución') }}
             </flux:button>
         </div>
     @endif

@@ -59,6 +59,7 @@
             @if ($selectedSale->payments && $selectedSale->payments->count() > 0)
                 <div class="space-y-3">
                     <h3 class="text-base sm:text-lg font-medium text-gray-900">Historial de Pagos</h3>
+                    <x-modal-error :message="$errorMessage" />
 
                     <!-- Mobile cards -->
                     <div class="space-y-2 md:hidden">
@@ -87,6 +88,12 @@
                                             </div>
                                         @endif
                                     </div>
+                                    @can('delete', $payment)
+                                    <flux:button size="sm" variant="ghost" icon="trash" aria-label="Eliminar pago"
+                                        wire:click="deletePayment({{ $payment->id }})"
+                                        wire:confirm="¿Eliminar este pago de ${{ number_format($payment->amount, 2) }}?"
+                                        class="text-red-600 hover:text-red-700" />
+                                    @endcan
                                 </div>
                             </div>
                         @endforeach
@@ -117,6 +124,7 @@
                                         class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">
                                         Ruta
                                     </th>
+                                    <th class="px-3 sm:px-4 py-2 sm:py-3"><span class="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -142,10 +150,18 @@
                                             class="px-3 sm:px-4 py-2 whitespace-nowrap text-xs sm:text-sm text-gray-900 hidden lg:table-cell">
                                             {{ $payment->route->title ?? 'N/A' }}
                                         </td>
+                                        <td class="px-3 sm:px-4 py-2 text-right">
+                                            @can('delete', $payment)
+                                            <flux:button size="sm" variant="ghost" icon="trash" aria-label="Eliminar pago"
+                                                wire:click="deletePayment({{ $payment->id }})"
+                                                wire:confirm="¿Eliminar este pago de ${{ number_format($payment->amount, 2) }}?"
+                                                class="text-red-600 hover:text-red-700" />
+                                            @endcan
+                                        </td>
                                     </tr>
                                     @if ($payment->notes)
                                         <tr class="bg-gray-50">
-                                            <td colspan="5"
+                                            <td colspan="6"
                                                 class="px-3 sm:px-4 py-2 text-xs sm:text-sm text-gray-600">
                                                 <strong>Notas:</strong> {{ $payment->notes }}
                                             </td>

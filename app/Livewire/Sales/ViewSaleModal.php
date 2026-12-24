@@ -3,6 +3,7 @@
 namespace App\Livewire\Sales;
 
 use App\Models\Sale;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class ViewSaleModal extends Component
@@ -18,10 +19,11 @@ class ViewSaleModal extends Component
 
     public function openViewModal(int $saleId)
     {
-        $this->showViewModal = true;
         $this->selectedSale = Sale::with(['productList.product', 'customer', 'route', 'user'])
             ->withTrashed()
             ->findOrFail($saleId);
+        Gate::authorize('view', $this->selectedSale);
+        $this->showViewModal = true;
         session()->forget(['error', 'message']);
     }
 

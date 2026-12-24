@@ -5,60 +5,66 @@ namespace App\Services;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Note;
-use Illuminate\Support\Facades\DB;
+use App\Models\Refund;
+use App\Services\Concerns\RunsServiceActions;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class SalePaymentService
 {
+    use RunsServiceActions;
+
+    public function __construct(private CustomerCreditService $credits) {}
+
     /**
      * Add a new payment to a sale.
      */
     public function addPayment(Sale $sale, array $data): array
     {
-        try {
-            $validated = $this->validatePaymentData($data, $sale);
+        return $this->runAction('Error al procesar el pago', function () use ($sale, $data) {
+            $sale = Sale::lockForUpdate()->findOrFail($sale->id);
+            $this->authorizeCollect($sale);
 
-            DB::beginTransaction();
-
-            // Set user_id to current user if not provided
-            if (!isset($validated['user_id'])) {
-                $validated['user_id'] = Auth::id();
-            }
-
-            // Create the payment
-            $payment = SalePayment::create($validated);
-
-            // Update sale payment status
+            $payment = $this->recordPayment($sale, $this->validatePaymentData($data, $sale));
             $sale->updatePaymentStatus();
-
-            // Create a note about the payment
             $this->createPaymentNote($sale, $payment);
-
-            DB::commit();
 
             return [
                 'success' => true,
+                'type' => 'success',
                 'message' => 'Pago agregado exitosamente.',
                 'payment' => $payment,
                 'sale' => $sale->fresh(['payments', 'productList']),
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'validation-exception',
-                'message' => 'Error de validación en los datos del pago. Hay ' . count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors(),
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'exception',
-                'message' => 'Error al procesar el pago: ' . $e->getMessage(),
-            ];
+        });
+    }
+
+    /**
+     * Create the payment row and, when paid with credit, spend it from the
+     * customer's balance. Callers own the transaction and the validation.
+     */
+    public function recordPayment(Sale $sale, array $data): SalePayment
+    {
+        $payment = SalePayment::create([
+            ...$data,
+            'sale_id' => $sale->id,
+            'user_id' => Auth::id(),
+        ]);
+
+        if ($payment->payment_method === 'credit') {
+            $this->credits->record(
+                $sale->customer_id,
+                -(float) $payment->amount,
+                "Pago de la venta #{$sale->id} con saldo a favor",
+                payment: $payment,
+            );
         }
+
+        return $payment;
     }
 
     /**
@@ -66,53 +72,35 @@ class SalePaymentService
      */
     public function updatePayment(SalePayment $payment, array $data): array
     {
-        try {
-            if (!$this->canEditPayment($payment)) {
-                return [
-                    'success' => false,
-                    'type' => 'authorization',
-                    'message' => 'No tienes permisos para editar este pago.',
-                ];
+        return $this->runAction('Error al actualizar el pago', function () use ($payment, $data) {
+            if (Gate::denies('update', $payment)) {
+                throw new AuthorizationException('No tienes permisos para editar este pago.');
             }
 
-            $validated = $this->validatePaymentData($data, $payment->sale, $payment->id);
+            $sale = Sale::lockForUpdate()->findOrFail($payment->sale_id);
+            $validated = $this->validatePaymentData($data, $sale, $payment);
 
-            DB::beginTransaction();
+            if ($payment->payment_method === 'credit' || $validated['payment_method'] === 'credit') {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Los pagos con saldo a favor no se editan: elimina el pago y regístralo de nuevo.',
+                ]);
+            }
 
-            $oldAmount = $payment->amount;
-            $payment->update($validated);
+            $oldAmount = (float) $payment->amount;
+            $this->ensureCoversSettledRefund($sale, $oldAmount - (float) $validated['amount']);
 
-            // Update sale payment status
-            $payment->sale->updatePaymentStatus();
-
-            // Create a note about the payment update
-            $this->createPaymentUpdateNote($payment->sale, $payment, $oldAmount);
-
-            DB::commit();
+            $payment->update(collect($validated)->except(['sale_id', 'user_id'])->all());
+            $sale->updatePaymentStatus();
+            $this->createPaymentUpdateNote($sale, $payment, $oldAmount);
 
             return [
                 'success' => true,
                 'type' => 'success',
                 'message' => 'Pago actualizado exitosamente.',
                 'payment' => $payment,
-                'sale' => $payment->sale->fresh(['payments', 'productList']),
+                'sale' => $sale->fresh(['payments', 'productList']),
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'validation-exception',
-                'message' => 'Error de validación en los datos del pago. Hay ' . count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors(),
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'exception',
-                'message' => 'Error al actualizar el pago: ' . $e->getMessage(),
-            ];
-        }
+        });
     }
 
     /**
@@ -120,44 +108,38 @@ class SalePaymentService
      */
     public function deletePayment(SalePayment $payment): array
     {
-        try {
-            if (!$this->canEditPayment($payment)) {
-                return [
-                    'success' => false,
-                    'type' => 'authorization',
-                    'message' => 'No tienes permisos para eliminar este pago.',
-                ];
+        return $this->runAction('Error al eliminar el pago', function () use ($payment) {
+            if (Gate::denies('delete', $payment)) {
+                throw new AuthorizationException('No tienes permisos para eliminar este pago. Pide a un administrador que lo elimine.');
             }
 
-            DB::beginTransaction();
+            $sale = Sale::withTrashed()->lockForUpdate()->findOrFail($payment->sale_id);
+            // Re-read under the lock so a double click cannot return credit twice.
+            $payment = SalePayment::findOrFail($payment->id);
+            $amount = (float) $payment->amount;
+            $this->ensureCoversSettledRefund($sale, $amount);
 
-            $sale = $payment->sale;
-            $amount = $payment->amount;
+            if ($payment->payment_method === 'credit') {
+                $this->credits->record(
+                    $sale->customer_id,
+                    $amount,
+                    "Pago con saldo a favor eliminado de la venta #{$sale->id}",
+                    payment: $payment,
+                );
+            }
+
             $paymentDate = $payment->payment_date->format('d/m/Y');
-
             $payment->delete();
-
-            // Update sale payment status
             $sale->updatePaymentStatus();
-
-            // Create a note about the payment deletion
             $this->createPaymentDeletionNote($sale, $amount, $paymentDate);
-
-            DB::commit();
 
             return [
                 'success' => true,
+                'type' => 'success',
                 'message' => 'Pago eliminado exitosamente.',
                 'sale' => $sale->fresh(['payments', 'productList']),
             ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'type' => 'exception',
-                'message' => 'Error al eliminar el pago: ' . $e->getMessage(),
-            ];
-        }
+        });
     }
 
     /**
@@ -165,56 +147,44 @@ class SalePaymentService
      */
     public function markAsFullyPaid(Sale $sale): array
     {
-        try {
-            DB::beginTransaction();
+        $remaining = $sale->remaining_balance;
 
-            $sale->load('productList');
-            $totalAmount = $sale->productList->sum('total_price');
-            $totalPaid = $sale->total_paid;
-            $remainingBalance = $totalAmount - $totalPaid;
-
-            if ($remainingBalance <= 0.01) {
-                return [
-                    'success' => false,
-                    'type' => 'already-paid',
-                    'message' => 'La venta ya está completamente pagada.',
-                ];
-            }
-
-            // Create a payment for the remaining balance
-            $paymentData = [
-                'sale_id' => $sale->id,
-                'amount' => $remainingBalance,
-                'payment_date' => now()->toDateString(),
-                'payment_method' => 'cash',
-                'route_id' => $sale->route_id,
-                'user_id' => Auth::id(),
-                'notes' => 'Pago completo automático',
-            ];
-
-            $payment = SalePayment::create($paymentData);
-
-            // Update sale payment status
-            $sale->updatePaymentStatus();
-
-            // Create a note
-            $this->createPaymentNote($sale, $payment, 'Marcada como pagada completamente');
-
-            DB::commit();
-
-            return [
-                'success' => true,
-                'message' => 'Venta marcada como pagada completamente.',
-                'payment' => $payment,
-                'sale' => $sale->fresh(['payments', 'productList']),
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
+        if ($remaining <= 0.01) {
             return [
                 'success' => false,
-                'type' => 'exception',
-                'message' => 'Error al marcar como pagada: ' . $e->getMessage(),
+                'type' => 'already-paid',
+                'message' => 'La venta ya está completamente pagada.',
             ];
+        }
+
+        return $this->addPayment($sale, [
+            'sale_id' => $sale->id,
+            'amount' => $remaining,
+            'payment_date' => now()->toDateString(),
+            'payment_method' => 'cash',
+            'route_id' => $sale->route_id,
+            'notes' => 'Pago completo automático',
+        ]);
+    }
+
+    private function authorizeCollect(Sale $sale): void
+    {
+        if (Gate::denies('collect', $sale)) {
+            throw new AuthorizationException('Solo puedes registrar pagos de ventas de tus rutas.');
+        }
+    }
+
+    /**
+     * Money handed back in a refund came from these payments, so they cannot
+     * drop below it.
+     */
+    private function ensureCoversSettledRefund(Sale $sale, float $reduction): void
+    {
+        if ($reduction > 0 && $sale->refund()->where('settled_amount', '>', 0)->exists()
+            && $sale->net_paid - $reduction < -0.01) {
+            throw ValidationException::withMessages([
+                'amount' => 'Este pago respalda dinero ya devuelto al cliente. Elimina primero la devolución de la venta.',
+            ]);
         }
     }
 
@@ -261,21 +231,10 @@ class SalePaymentService
     /**
      * Validate payment data.
      */
-    private function validatePaymentData(array $data, Sale $sale, ?int $paymentId = null): array
+    private function validatePaymentData(array $data, Sale $sale, ?SalePayment $current = null): array
     {
-        $sale->load('productList');
-        $totalAmount = $sale->productList->sum('total_price');
-        $currentPaid = $sale->total_paid;
-
-        // If updating, subtract the current payment amount
-        if ($paymentId) {
-            $currentPayment = SalePayment::find($paymentId);
-            if ($currentPayment) {
-                $currentPaid -= $currentPayment->amount;
-            }
-        }
-
-        $maxAllowedPayment = $totalAmount - $currentPaid + 0.01; // Small buffer for rounding
+        // When updating, the payment being replaced frees up its own amount.
+        $maxAllowedPayment = round($sale->remaining_balance + (float) $current?->amount, 2);
 
         $rules = [
             'sale_id' => 'required|exists:sales,id',
@@ -291,7 +250,6 @@ class SalePaymentService
                 Rule::in(array_keys(SalePayment::PAYMENT_METHODS)),
             ],
             'route_id' => 'nullable|exists:routes,id',
-            'user_id' => 'nullable|exists:users,id',
             'notes' => 'nullable|string|max:1000',
         ];
 
@@ -308,7 +266,6 @@ class SalePaymentService
             'payment_method.required' => 'El método de pago es obligatorio.',
             'payment_method.in' => 'El método de pago seleccionado no es válido.',
             'route_id.exists' => 'La ruta seleccionada no es válida.',
-            'user_id.exists' => 'El usuario seleccionado no es válido.',
             'notes.string' => 'Las notas deben ser texto.',
             'notes.max' => 'Las notas no pueden exceder 1000 caracteres.',
         ];
@@ -393,32 +350,6 @@ class SalePaymentService
         ]);
     }
 
-    /**
-     * Check if a payment can be edited.
-     */
-    private function canEditPayment(SalePayment $payment): bool
-    {
-        $user = Auth::user();
-
-        // Admin can edit any payment
-        if ($user->role === 'admin') {
-            return true;
-        }
-
-        // Only allow editing recent payments (within 24 hours)
-        $hoursOld = now()->diffInHours($payment->created_at);
-        if ($hoursOld > 24) {
-            return false;
-        }
-
-        // Carriers can only edit payments they created
-        if ($user->role === 'carrier') {
-            return $payment->user_id === $user->id;
-        }
-
-        return false;
-    }
-
     public function searchPayments(
         ?string $startDate = null,
         ?string $endDate = null,
@@ -426,15 +357,38 @@ class SalePaymentService
         string $sortDirection = 'desc',
         int $perPage = 10
     ) {
-        $query = SalePayment::query();
+        return $this->paymentsBetween($startDate, $endDate)
+            ->with(['route', 'user', 'sale.customer'])
+            ->orderBy($sortField, $sortDirection)
+            ->paginate($perPage);
+    }
 
-        if ($startDate) {
-            $query->where('payment_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('payment_date', '<=', $endDate);
-        }
+    /**
+     * New money received in the period, across every page of results.
+     */
+    public function getIncomeTotal(?string $startDate = null, ?string $endDate = null): float
+    {
+        return (float) $this->paymentsBetween($startDate, $endDate)
+            ->whereIn('payment_method', array_keys(SalePayment::incomeMethods()))
+            ->sum('amount');
+    }
 
-        return $query->orderBy($sortField, $sortDirection)->paginate($perPage);
+    /**
+     * Cash handed back to customers through refunds in the period.
+     */
+    public function getCashRefundsTotal(?string $startDate = null, ?string $endDate = null): float
+    {
+        return (float) Refund::query()
+            ->where('settlement_method', 'cash')
+            ->when($startDate, fn ($q) => $q->whereDate('created_at', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('created_at', '<=', $endDate))
+            ->sum('settled_amount');
+    }
+
+    private function paymentsBetween(?string $startDate, ?string $endDate): Builder
+    {
+        return SalePayment::query()
+            ->when($startDate, fn ($q) => $q->whereDate('payment_date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('payment_date', '<=', $endDate));
     }
 }

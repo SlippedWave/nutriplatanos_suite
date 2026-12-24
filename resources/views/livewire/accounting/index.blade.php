@@ -8,6 +8,7 @@ new class extends Component {
 
     public $totalExpensesAmount = 0;
     public $totalPaymentsAmount = 0;
+    public $totalRefundsAmount = 0;
 
     public $netProfit = 0;
 
@@ -17,9 +18,12 @@ new class extends Component {
     #[On('paymentsTotalUpdated')]
     public function onPaymentsTotalUpdated($value) { $this->totalPaymentsAmount = $value; $this->getNetProfit(); }
 
+    #[On('refundsTotalUpdated')]
+    public function onRefundsTotalUpdated($value) { $this->totalRefundsAmount = $value; $this->getNetProfit(); }
+
     public function getNetProfit()
     {
-        $this->netProfit = $this->totalPaymentsAmount - $this->totalExpensesAmount;
+        $this->netProfit = $this->totalPaymentsAmount - $this->totalRefundsAmount - $this->totalExpensesAmount;
     }
 }; ?>
 
@@ -60,7 +64,7 @@ new class extends Component {
         </div>
     @endif
 
-    <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white border rounded-md p-4 flex items-center border-green-700 bg-green-50">
             <div class="flex-shrink-0">
                 <flux:icon.currency-dollar class="w-6 h-6 text-green-500" />
@@ -68,6 +72,16 @@ new class extends Component {
             <div class="ml-3">
                 <p class="text-xs text-gray-500">Total recibido (pagos)</p>
                 <p id="payments-total" class="text-xl font-semibold text-green-700">${{ number_format($totalPaymentsAmount, 2) }}</p>
+            </div>
+        </div>
+
+        <div class="bg-white border rounded-md p-4 flex items-center border-orange-200 bg-orange-50">
+            <div class="flex-shrink-0">
+                <flux:icon.arrow-uturn-left class="w-6 h-6 text-orange-600" />
+            </div>
+            <div class="ml-3">
+                <p class="text-xs text-gray-500">Devuelto en efectivo a clientes</p>
+                <p id="refunds-total" class="text-xl font-semibold text-orange-800">${{ number_format($totalRefundsAmount, 2) }}</p>
             </div>
         </div>
 
@@ -150,6 +164,7 @@ new class extends Component {
                 </div>
 
                 <div class="border-t pt-3">
+                    <livewire:alerts.message-banner wire:key="message-banner-expenses" banner-id="expenses" />
                     <div class="overflow-x-auto -mx-4 px-4">
                         <livewire:accounting.expenses.tables.expenses-table
                             wire:key="expenses-table"
