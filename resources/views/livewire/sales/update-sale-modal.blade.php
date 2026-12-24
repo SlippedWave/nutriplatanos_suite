@@ -4,22 +4,15 @@
         <flux:heading size="lg">{{ __('Actualizar Venta') }}</flux:heading>
     </div>
 
-    <livewire:alerts.message-banner banner-id="sales" />
+    <livewire:alerts.message-banner wire:key="message-banner-sales" banner-id="sales" />
 
     @if ($selectedSale)
         <div class="space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Customer Selection -->
                 @if (!$contextCustomerId)
-                    <div>
-                        <flux:label for="customer_id">{{ __('Cliente') }} *</flux:label>
-                        <flux:select wire:model="customer_id" name="customer_id" required>
-                            <option value="">Seleccionar cliente...</option>
-                            @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}">{{ $customer->name }}</option>
-                            @endforeach
-                        </flux:select>
-                    </div>
+                    <x-searchable-select model="customer_id" label="{{ __('Cliente') }} *" :options="$customers"
+                        wire:key="edit-customer-{{ $selectedSale->id }}" />
                 @endif
 
                 @if (!$contextRouteId)
@@ -35,37 +28,13 @@
                 @endif
             </div>
 
-            <!-- Payment Status -->
-            <div>
-                <flux:label for="payment_status">{{ __('Estado de Pago') }}</flux:label>
-                <flux:select wire:model.live="payment_status" name="payment_status">
-                    <option value="pending">Pendiente</option>
-                    <option value="paid">Pagado</option>
-                    <option value="partial">Pago Parcial</option>
-                    <option value="cancelled">Cancelado</option>
-                </flux:select>
-            </div>
-
-            @if ($payment_status === 'partial')
-                <div>
-                    <flux:label for="paid_amount">{{ __('Monto Pagado') }}</flux:label>
-                    <x-money-input wire:model="paid_amount" name="paid_amount" />
-                </div>
-            @endif
-
-            @if ($payment_status === 'paid' || $payment_status === 'partial')
-                <flux:field>
-                    <flux:select wire:model="payment_method" label="{{ __('Método de Pago') }}" required>
-                        <option value="">Seleccionar método de pago...</option>
-                        @foreach ($paymentMethods as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </flux:select>
-                </flux:field>
-            @endif
+            <p class="text-sm text-gray-500 bg-gray-50 rounded-lg p-3">
+                Pagado: <strong>${{ number_format($selectedSale->paid_amount, 2) }}</strong>.
+                Los pagos se agregan o eliminan desde los botones de pago de la tabla de ventas.
+            </p>
 
             <!-- Products Section -->
-            <livewire:sales.product-list-editor wire:model="saleProducts" />
+            <livewire:sales.product-list-editor wire:key="edit-products-{{ $selectedSale->id }}" wire:model="saleProducts" />
             <flux:error name="products" />
 
             <!-- Box movements -->
@@ -89,7 +58,7 @@
             </div>
         </div>
 
-        <livewire:refunds.refund-visualizer
+        <livewire:refunds.refund-visualizer wire:key="refund-visualizer"
             :sale_id="$selectedSale->id"
             :key="'refund-visualizer-' . $selectedSale->id"
         />

@@ -4,56 +4,38 @@ namespace App\Services;
 
 use App\Models\Expense;
 use App\Models\Note;
-use Illuminate\Support\Facades\DB;
+use App\Models\Route;
+use App\Services\Concerns\RunsServiceActions;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Auth;
 
 class ExpenseService
 {
+    use RunsServiceActions;
+
     /**
      * Create a new expense with proper validation and permissions
      */
     public function createExpense(array $data): array
     {
-        try {
-            $validated = $this->validateExpenseData($data);
-
-            // Set the user_id to current user if not provided
-            if (!isset($validated['user_id'])) {
-                $validated['user_id'] = Auth::id();
-            }
-
-            DB::beginTransaction();
+        return $this->runAction('Error al crear gasto', function () use ($data) {
+            $validated = $this->validateExpenseData($this->withOwner($data));
+            $this->authorizeRoute((int) $validated['route_id']);
 
             $expense = Expense::create($validated);
 
             if (!empty($data['notes'])) {
-                // Handle notes if provided
                 $this->createExpenseNote($expense, $data['notes']);
             }
 
-            DB::commit();
-
             return [
                 'success' => true,
+                'type' => 'success',
                 'expense' => $expense,
                 'message' => 'Gasto creado exitosamente.',
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error de validación. Hay ' . count($e->errors()) . ' error(es).',
-                'type' => 'validation-exception',
-                'validation-errors' => $e->errors()
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al crear gasto: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+        });
     }
 
     /**
@@ -61,12 +43,17 @@ class ExpenseService
      */
     public function updateExpense(int $id, array $data): array
     {
-        try {
-            $validated = $this->validateExpenseData($data);
-
-            DB::beginTransaction();
-
+        return $this->runAction('Error al actualizar gasto', function () use ($id, $data) {
             $expense = Expense::findOrFail($id);
+            if (Gate::denies('update', $expense)) {
+                throw new AuthorizationException('Solo puedes editar gastos de tus rutas activas.');
+            }
+
+            $validated = $this->validateExpenseData($this->withOwner($data, $expense->user_id));
+            if ((int) $validated['route_id'] !== (int) $expense->route_id) {
+                $this->authorizeRoute((int) $validated['route_id']);
+            }
+
             $expense->update($validated);
             $this->createExpenseNote($expense, "Gasto actualizado el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
 
@@ -74,29 +61,13 @@ class ExpenseService
                 $this->createExpenseNote($expense, $data['notes']);
             }
 
-            DB::commit();
-
             return [
                 'success' => true,
+                'type' => 'success',
                 'expense' => $expense,
                 'message' => 'Gasto actualizado exitosamente.',
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error de validación. Hay ' . count($e->errors()) . ' error(es).',
-                'type' => 'validation-exception',
-                'validation-errors' => $e->errors()
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al crear gasto: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+        });
     }
 
     /**
@@ -104,28 +75,34 @@ class ExpenseService
      */
     public function deleteExpense(int $id): array
     {
-        try {
+        return $this->runAction('Error al eliminar gasto', function () use ($id) {
             $expense = Expense::findOrFail($id);
-
-            DB::beginTransaction();
+            if (Gate::denies('delete', $expense)) {
+                throw new AuthorizationException('Solo puedes eliminar gastos de tus rutas activas.');
+            }
 
             $expense->delete();
-
             $this->createExpenseNote($expense, 'Gasto eliminado el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
-            DB::commit();
+            return ['success' => true, 'type' => 'success', 'message' => 'Gasto eliminado exitosamente.'];
+        });
+    }
 
-            return [
-                'success' => true,
-                'message' => 'Gasto eliminado exitosamente.',
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al eliminar gasto: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
+    /**
+     * Carriers can only register expenses under their own name.
+     */
+    private function withOwner(array $data, ?int $currentOwner = null): array
+    {
+        $default = $currentOwner ?? Auth::id();
+        $data['user_id'] = Auth::user()->isCarrier() ? $default : ($data['user_id'] ?? $default);
+
+        return $data;
+    }
+
+    private function authorizeRoute(int $routeId): void
+    {
+        if (Gate::denies('operate', Route::findOrFail($routeId))) {
+            throw new AuthorizationException('Solo puedes registrar gastos en tus rutas activas.');
         }
     }
 

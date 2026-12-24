@@ -1,4 +1,13 @@
 <div class="space-y-6">
+    @if ($canCreateNewExpense)
+        <div class="flex justify-end">
+            <flux:button variant="primary" icon="plus" wire:click="$dispatch('open-create-expense-modal')"
+                class="w-full sm:w-auto">
+                {{ __('Crear nuevo gasto') }}
+            </flux:button>
+        </div>
+    @endif
+
     @if(!$hideFilters)
     <div class="flex flex-col gap-4">
         <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
@@ -39,15 +48,6 @@
                         <option value="100">100</option>
                     </flux:select>
 
-                    @if ($canCreateNewExpense)
-                    <flux:button variant="primary"
-                                    icon="plus" 
-                                    wire:click="$dispatch('open-create-expense-modal')"
-                                    class="w-full xs:w-auto">
-                        <span class="hidden sm:inline">{{ __('Crear nuevo gasto') }}</span>
-                        <span class="sm:hidden">{{ __('Crear') }}</span>
-                    </flux:button>
-                    @endif
                 </div>
             </div>
         </div>
@@ -175,17 +175,16 @@
                                         variant="ghost" 
                                         wire:click="$dispatch('open-view-expense-modal', { expenseId: {{ $expense->id }} })"
                                         icon="eye"
-                                        aria-label="Ver venta"
+                                        aria-label="Ver gasto"
                                     />
                                     
-                                    @if(!$expense->trashed())
-                                        
+                                    @if(!$expense->trashed() && Auth::user()->can('update', $expense))
                                         <flux:button 
                                             size="sm" 
                                             variant="ghost" 
                                             wire:click="$dispatch('open-update-expense-modal', { expenseId: {{ $expense->id }} })"
                                             icon="pencil"
-                                            aria-label="Editar venta"
+                                            aria-label="Editar gasto"
                                         />
                                         
                                         <flux:button 
@@ -193,7 +192,7 @@
                                             variant="ghost" 
                                             wire:click="$dispatch('open-delete-expense-modal', { expenseId: {{ $expense->id }} })"
                                             icon="trash"
-                                            aria-label="Eliminar venta"
+                                            aria-label="Eliminar gasto"
                                         />
                                     @endif
                                 </div>
@@ -252,14 +251,14 @@
     </div>
 
     <!-- Modals -->
-    <livewire:accounting.expenses.create-expense-modal
+    <livewire:accounting.expenses.create-expense-modal wire:key="create-expense-modal"
         :context-user-id="$contextUserId"
         :context-route-id="$contextRouteId"
     />
-    <livewire:accounting.expenses.update-expense-modal
+    <livewire:accounting.expenses.update-expense-modal wire:key="update-expense-modal"
         :context-user-id="$contextUserId"
         :context-route-id="$contextRouteId"
     />
-    <livewire:accounting.expenses.view-expense-modal/>
-    <livewire:accounting.expenses.delete-expense-modal/>
+    <livewire:accounting.expenses.view-expense-modal wire:key="view-expense-modal"/>
+    <livewire:accounting.expenses.delete-expense-modal wire:key="delete-expense-modal"/>
 </div>

@@ -11,254 +11,189 @@ use App\Models\Customer;
 use App\Models\SalePayment;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\DB;
+use App\Services\Concerns\RunsServiceActions;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Auth;
 
 class SaleService
 {
+    use RunsServiceActions;
+
+    public function __construct(private SalePaymentService $payments) {}
+
     public function createSale(array $data): array
     {
-        try {
+        return $this->runAction('Error al crear venta', function () use ($data) {
             $validated = $this->validateSaleData($data);
+            $this->authorizeRoute((int) $validated['route_id']);
 
-            $this->validateBoxDelivery(
-                routeId: (int) $validated['route_id'],
-                boxesDelivered: (int) ($validated['box_balance_delivered'] ?? 0),
-            );
+            $boxesDelivered = (int) ($validated['box_balance_delivered'] ?? 0);
+            $this->validateBoxDelivery((int) $validated['route_id'], $boxesDelivered);
 
-            DB::beginTransaction();
-
-            // Set user_id to current user if not provided
-            if (!isset($validated['user_id'])) {
-                $validated['user_id'] = Auth::id();
-            }
-
-            // Create the sale — payment_status and paid_amount are derived below
-            $saleData = collect($validated)
-                ->except(['products', 'notes', 'payment_status', 'paid_amount', 'box_balance_delivered', 'box_balance_returned'])
-                ->merge([
-                    'boxes_delivered' => (int) ($validated['box_balance_delivered'] ?? 0),
-                    'boxes_returned'  => (int) ($validated['box_balance_returned'] ?? 0),
-                ])
-                ->toArray();
-            $sale = Sale::create($saleData);
-
-            // Create sale details if products are provided
-            if (!empty($validated['products'])) {
-                $this->createProductList($sale, $validated['products']);
-            }
-
-            // If an upfront payment was provided, record it as a SalePayment row
-            $upfrontAmount = (float) ($validated['paid_amount'] ?? 0);
-            if ($upfrontAmount > 0) {
-                SalePayment::create([
-                    'sale_id'        => $sale->id,
-                    'amount'         => $upfrontAmount,
-                    'payment_date'   => now()->toDateString(),
-                    'payment_method' => 'cash',
-                    'route_id'       => $validated['route_id'],
-                    'user_id'        => $validated['user_id'],
+            $total = $this->productsTotal($validated['products']);
+            $upfrontAmount = round((float) ($validated['paid_amount'] ?? 0), 2);
+            if ($upfrontAmount > $total + 0.01) {
+                throw ValidationException::withMessages([
+                    'paid_amount' => 'El monto pagado no puede exceder el total de la venta ($' . number_format($total, 2) . ').',
                 ]);
             }
 
-            // Derive payment_status and sync paid_amount from actual payment rows
+            $sale = Sale::create([
+                'customer_id' => $validated['customer_id'],
+                'route_id' => $validated['route_id'],
+                'user_id' => Auth::id(),
+                'total_amount' => $total,
+                'total_amount_excluding_refunds' => $total,
+                'boxes_delivered' => $boxesDelivered,
+                'boxes_returned' => (int) ($validated['box_balance_returned'] ?? 0),
+            ]);
+            $this->createProductList($sale, $validated['products']);
+
+            // payment_status and paid_amount are always derived from payment rows
+            if ($upfrontAmount > 0) {
+                $this->payments->recordPayment($sale, [
+                    'amount' => $upfrontAmount,
+                    'payment_date' => now()->toDateString(),
+                    'payment_method' => $validated['payment_method'] ?? 'cash',
+                    'route_id' => $validated['route_id'],
+                ]);
+            }
             $sale->updatePaymentStatus();
 
-            // Create note if provided
             if (!empty($validated['notes'])) {
                 $this->createSaleNote($sale, $validated['notes']);
             }
 
-            DB::commit();
-
             return [
                 'success' => true,
+                'type' => 'success',
                 'sale' => $sale->load(['customer', 'route', 'user', 'productList.product']),
                 'message' => 'Venta creada exitosamente.',
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error de validación. Por favor, revisa los datos ingresados. hay ' .  count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors(),
-                'type' => 'validation-exception'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al crear venta: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+        });
     }
 
+    /**
+     * Update a sale's customer, route, products and boxes. Payment fields are
+     * ignored on purpose: money is only changed through payments and refunds.
+     */
     public function updateSale(Sale $sale, array $data): array
     {
-        try {
-            // Check if sale can be updated
-            if (!$this->canEditSale($sale)) {
-                return [
-                    'success' => false,
-                    'message' => 'No se puede editar esta venta.',
-                    'type' => 'authorization'
-                ];
+        return $this->runAction('Error al actualizar venta', function () use ($sale, $data) {
+            $sale = Sale::lockForUpdate()->findOrFail($sale->id);
+
+            if (Gate::denies('update', $sale)) {
+                throw new AuthorizationException('No tienes permiso para editar esta venta. Los transportistas solo pueden editar ventas de sus rutas activas.');
             }
 
             $validated = $this->validateSaleData($data);
-
-            $this->validateBoxDelivery(
-                routeId: (int) $validated['route_id'],
-                boxesDelivered: (int) ($validated['box_balance_delivered'] ?? 0),
-                excludeSaleId: $sale->id,
-            );
-
-            DB::beginTransaction();
-
-            if ($sale->payment_status === 'paid' && $sale->paid_amount !== $validated['total_amount']) {
-                $validated['payment_status'] = 'partial';
+            $routeId = (int) $validated['route_id'];
+            $routeChanged = $routeId !== $sale->route_id;
+            if ($routeChanged) {
+                $this->authorizeRoute($routeId);
             }
 
-            // Update the sale without products data
-            $saleData = collect($validated)
-                ->except(['products', 'notes', 'box_balance_delivered', 'box_balance_returned'])
-                ->merge([
-                    'boxes_delivered' => (int) ($validated['box_balance_delivered'] ?? 0),
-                    'boxes_returned'  => (int) ($validated['box_balance_returned'] ?? 0),
-                ])
-                ->toArray();
-            $sale->update($saleData);
-            $this->createSaleNote($sale, "Venta actualizada el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
+            // Stock may have moved since the sale was made; only an edit that
+            // takes more boxes from a truck needs to fit in it.
+            $boxesDelivered = (int) ($validated['box_balance_delivered'] ?? 0);
+            if ($routeChanged || $boxesDelivered > $sale->boxes_delivered) {
+                $this->validateBoxDelivery($routeId, $boxesDelivered, $sale->id);
+            }
+
+            if ((int) $validated['customer_id'] !== $sale->customer_id && $this->usesCustomerCredit($sale)) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'No se puede cambiar el cliente porque la venta tiene movimientos de saldo a favor.',
+                ]);
+            }
+
+            $previousTotal = (float) $sale->productList()->sum('total_price');
+            $total = $this->productsTotal($validated['products']);
+            if ($total < $previousTotal) {
+                $this->validateReducedTotal($sale, $total);
+            }
+
+            $sale->update([
+                'customer_id' => $validated['customer_id'],
+                'route_id' => $routeId,
+                'total_amount' => $total,
+                'boxes_delivered' => $boxesDelivered,
+                'boxes_returned' => (int) ($validated['box_balance_returned'] ?? 0),
+            ]);
 
             $sale->productList()->delete();
-            if (isset($validated['products']) && !empty($validated['products'])) {
-                $this->createProductList($sale, $validated['products']);
-            }
+            $this->createProductList($sale, $validated['products']);
 
-            // Re-derive refund totals and payment status against the new product
-            // lines so an existing refund stays reflected on the sale.
+            // Re-derive refund totals and payment status against the new lines.
             $sale->recalculateRefundTotals();
 
-            // Create note if provided
+            $this->createSaleNote($sale, 'Venta actualizada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
             if (!empty($validated['notes'])) {
                 $this->createSaleNote($sale, $validated['notes']);
             }
 
-            DB::commit();
-
             return [
                 'success' => true,
+                'type' => 'success',
                 'sale' => $sale->fresh(['customer', 'route', 'user', 'productList.product']),
                 'message' => 'Venta actualizada exitosamente.',
-                'type' => 'success'
             ];
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error de validación. Por favor, revisa los datos ingresados. hay ' .  count($e->errors()) . ' error(es).',
-                'validation-errors' => $e->errors(),
-                'type' => 'validation-exception'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al actualizar venta: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+        });
     }
 
     public function deleteSale(Sale $sale): array
     {
-        try {
-            if (!$this->canEditSale($sale)) {
-                return [
-                    'success' => false,
-                    'message' => 'No se puede eliminar esta venta.'
-                ];
+        return $this->runAction('Error al eliminar venta', function () use ($sale) {
+            $sale = Sale::lockForUpdate()->findOrFail($sale->id);
+
+            if (Gate::denies('delete', $sale)) {
+                throw new AuthorizationException('No tienes permiso para eliminar esta venta. Los transportistas solo pueden eliminar ventas de sus rutas activas.');
             }
 
-            DB::beginTransaction();
+            if ($reason = $this->deletionBlockReason($sale)) {
+                return ['success' => false, 'type' => 'blocked', 'message' => $reason];
+            }
 
-            // Soft delete the sale
             $sale->delete();
+            $this->createSaleNote($sale, 'Venta eliminada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
-            $this->createSaleNote($sale, "Venta eliminada el " . now()->format('d/m/Y H:i'));
+            return ['success' => true, 'type' => 'success', 'message' => 'Venta eliminada exitosamente.'];
+        });
+    }
 
-            DB::commit();
-
-            return [
-                'success' => true,
-                'message' => 'Venta eliminada exitosamente.'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al eliminar venta: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
+    /**
+     * Why a sale cannot be deleted, in words for the user; null when it can.
+     */
+    public function deletionBlockReason(Sale $sale): ?string
+    {
+        $settled = (float) $sale->refund()->sum('settled_amount');
+        if ($settled > 0) {
+            return 'No se puede eliminar esta venta porque tiene una devolución por la que ya se entregaron $'
+                . number_format($settled, 2) . ' al cliente. Elimina primero la devolución y después los pagos.';
         }
+
+        $count = $sale->payments()->count();
+        if ($count > 0) {
+            return "No se puede eliminar esta venta porque tiene {$count} pago(s) registrado(s) por $"
+                . number_format((float) $sale->payments()->sum('amount'), 2)
+                . '. Elimina primero los pagos desde el historial de pagos para no alterar la contabilidad.';
+        }
+
+        return null;
     }
 
     public function restoreSale(Sale $sale): array
     {
-        try {
-            DB::beginTransaction();
-            $sale->restore();
-
-            $this->createSaleNote($sale, "Venta restaurada el " . now()->format('d/m/Y H:i'));
-            DB::commit();
-
-            return [
-                'success' => true,
-                'message' => 'Venta restaurada exitosamente.'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'Error al restaurar venta: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
-    }
-
-    public function updatePaymentStatus(Sale $sale, string $paymentStatus): array
-    {
-        try {
-            if (!in_array($paymentStatus, array_keys(Sale::PAYMENT_STATUSES))) {
-                return [
-                    'success' => false,
-                    'message' => 'Estado de pago inválido.'
-                ];
+        return $this->runAction('Error al restaurar venta', function () use ($sale) {
+            if (Gate::denies('update', $sale)) {
+                throw new AuthorizationException('No tienes permiso para restaurar esta venta.');
             }
 
-            $sale->update(['payment_status' => $paymentStatus]);
+            $sale->restore();
+            $this->createSaleNote($sale, 'Venta restaurada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
-            $statusLabels = [
-                'pending' => 'pendiente',
-                'paid' => 'pagada',
-                'partial' => 'pago parcial',
-            ];
-
-            $this->createSaleNote($sale, "Estado de pago cambiado a: {$statusLabels[$paymentStatus]} el " . now()->format('d/m/Y H:i'));
-
-            return [
-                'success' => true,
-                'sale' => $sale->fresh(['customer', 'route', 'user']),
-                'message' => 'Estado de pago actualizado exitosamente.'
-            ];
-        } catch (\Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'Error al actualizar estado de pago: ' . $e->getMessage(),
-                'type' => 'exception'
-            ];
-        }
+            return ['success' => true, 'type' => 'success', 'message' => 'Venta restaurada exitosamente.'];
+        });
     }
 
     public function searchSales(
@@ -323,7 +258,7 @@ class SaleService
         }
 
         $query = $query
-            ->with(['customer', 'route', 'user', 'productList.product', 'refund'])
+            ->with(['customer', 'route', 'user', 'productList.product', 'refund', 'payments'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->whereHas('customer', function ($customerQuery) use ($search) {
@@ -515,22 +450,66 @@ class SaleService
         $rules = [
             'customer_id' => ['required', 'exists:customers,id'],
             'route_id' => ['required', 'exists:routes,id'],
-            'user_id' => ['nullable', 'exists:users,id'],
-            'payment_status' => ['nullable', 'string', Rule::in(array_keys(Sale::PAYMENT_STATUSES))],
-            'total_amount' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'payment_method' => ['nullable', Rule::in(array_keys(SalePayment::PAYMENT_METHODS))],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'refunded_amount' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'total_amount_excluding_refunds' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'products' => ['required', 'array', 'min:1'],
             'products.*.product_id' => ['required', 'exists:products,id'],
-            'products.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:999999.999'],
+            'products.*.quantity' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'products.*.price_per_unit' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
-            'box_balance_returned' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'box_balance_delivered' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'box_balance_returned' => ['nullable', 'integer', 'min:0', 'max:999999'],
+            'box_balance_delivered' => ['nullable', 'integer', 'min:0', 'max:999999'],
         ];
 
-        return validator($data, $rules)->validate();
+        $messages = [
+            'customer_id.required' => 'Selecciona un cliente.',
+            'customer_id.exists' => 'El cliente seleccionado no es válido.',
+            'route_id.required' => 'Selecciona una ruta.',
+            'route_id.exists' => 'La ruta seleccionada no es válida.',
+            'products.required' => 'Agrega al menos un producto.',
+            'products.*.quantity.*' => 'La cantidad de cada producto debe ser mayor que 0.',
+            'products.*.price_per_unit.*' => 'El precio de cada producto debe ser mayor que 0.',
+            'paid_amount.*' => 'El monto pagado no es válido.',
+        ];
+
+        return validator($data, $rules, $messages)->validate();
+    }
+
+    private function productsTotal(array $products): float
+    {
+        return round(collect($products)->sum(
+            fn ($product) => (float) $product['quantity'] * (float) $product['price_per_unit']
+        ), 2);
+    }
+
+    private function authorizeRoute(int $routeId): void
+    {
+        if (Gate::denies('operate', Route::findOrFail($routeId))) {
+            throw new AuthorizationException('Solo puedes registrar ventas en tus rutas activas.');
+        }
+    }
+
+    private function usesCustomerCredit(Sale $sale): bool
+    {
+        return $sale->payments()->where('payment_method', 'credit')->exists()
+            || $sale->refund()->where('settlement_method', 'credit')->exists();
+    }
+
+    /**
+     * Lowering a sale below what was refunded or paid would leave the customer's
+     * money unaccounted for; that has to go through a refund instead.
+     */
+    private function validateReducedTotal(Sale $sale, float $newTotal): void
+    {
+        $refunded = (float) $sale->refund()->sum('refunded_amount');
+        $minimum = $refunded + max(0.0, $sale->net_paid);
+
+        if ($newTotal < $minimum - 0.01) {
+            throw ValidationException::withMessages([
+                'products' => 'El nuevo total ($' . number_format($newTotal, 2) . ') es menor que lo ya pagado o devuelto ($'
+                    . number_format($minimum, 2) . '). Registra una devolución en lugar de reducir la venta.',
+            ]);
+        }
     }
 
     private function createSaleNote(Sale $sale, string $content): void
@@ -555,22 +534,5 @@ class SaleService
                 'listable_id' => $sale->id,
             ]);
         }
-    }
-
-    private function canEditSale(Sale $sale): bool
-    {
-        $user = Auth::user();
-
-        // Admin can edit any sale
-        if ($user->role === 'admin') {
-            return true;
-        }
-
-        // Carriers can only edit sales from their own active routes
-        if ($user->role === 'carrier') {
-            return $sale->route->carrier_id === $user->id && $sale->route->isActive();
-        }
-
-        return false;
     }
 }

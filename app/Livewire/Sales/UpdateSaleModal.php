@@ -3,12 +3,10 @@
 namespace App\Livewire\Sales;
 
 use App\Models\Customer;
-use App\Models\Product;
 use App\Models\Route;
 use App\Models\Sale;
-use App\Models\SalePayment;
-use App\Services\SalePaymentService;
 use App\Services\SaleService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\MessageBag;
 use Livewire\Component;
 
@@ -20,35 +18,21 @@ class UpdateSaleModal extends Component
     public ?int $contextRouteId = null;
     public ?int $contextCustomerId = null;
 
-    public $customers = [];
-    public $routes = [];
-    public array $paymentMethods = [];
-
     // Form fields
     public $customer_id = null;
     public $route_id = null;
-    public $payment_status = 'pending';
-    public $paid_amount = 0.00;
     public $notes = '';
     public $saleProducts = [];
     public int $box_balance_delivered = 0;
     public int $box_balance_returned = 0;
 
-    public $payment_amount = 0.00;
-    public $payment_date = '';
-    public $payment_method = 'cash';
-
     protected SaleService $saleService;
-    protected SalePaymentService $salePaymentService;
 
     protected $messages = [
         'customer_id.required' => 'El cliente es obligatorio.',
         'customer_id.exists' => 'El cliente seleccionado no es válido.',
         'route_id.required' => 'La ruta es obligatoria.',
         'route_id.exists' => 'La ruta seleccionada no es válida.',
-        'paid_amount.numeric' => 'El monto pagado debe ser un número.',
-        'paid_amount.min' => 'El monto pagado no puede ser negativo.',
-        'paid_amount.max' => 'El monto pagado es demasiado alto.',
         'saleProducts.*.product_id.required' => 'Debe seleccionar un producto.',
         'saleProducts.*.product_id.exists' => 'El producto seleccionado no es válido.',
         'saleProducts.*.quantity.required' => 'La cantidad es obligatoria.',
@@ -66,7 +50,6 @@ class UpdateSaleModal extends Component
     public function boot()
     {
         $this->saleService = app(SaleService::class);
-        $this->salePaymentService = app(SalePaymentService::class);
     }
 
     public function mount(?int $contextRouteId = null, ?int $contextCustomerId = null)
@@ -74,21 +57,18 @@ class UpdateSaleModal extends Component
         $this->contextRouteId = $contextRouteId;
         $this->contextCustomerId = $contextCustomerId;
 
-        $this->customers = Customer::where('active', true)->get();
-        $this->routes = Route::where('status', 'active')->get();
-        $this->paymentMethods = SalePayment::PAYMENT_METHODS;
-
         $this->route_id = $contextRouteId;
         $this->customer_id = $contextCustomerId;
     }
 
     public function openUpdateSaleModal($saleId)
     {
-        $this->selectedSale = Sale::findOrFail($saleId);
+        $sale = Sale::findOrFail($saleId);
+        Gate::authorize('update', $sale);
+
+        $this->selectedSale = $sale;
         $this->customer_id = $this->selectedSale->customer_id;
         $this->route_id = $this->selectedSale->route_id;
-        $this->payment_status = $this->selectedSale->payment_status;
-        $this->paid_amount = $this->selectedSale->paid_amount;
 
         $this->notes = '';
         $this->box_balance_delivered = $this->selectedSale->boxes_delivered ?? 0;
@@ -154,23 +134,9 @@ class UpdateSaleModal extends Component
     {
         $selectedProducts = array_values(array_filter($this->saleProducts, fn($p) => !empty($p['product_id'])));
 
-        $totalAmount = array_reduce($selectedProducts, function ($carry, $product) {
-            $qty   = is_numeric($product['quantity']) ? (float) $product['quantity'] : 0;
-            $price = is_numeric($product['price_per_unit']) ? (float) $product['price_per_unit'] : 0;
-            return $carry + ($qty * $price);
-        }, 0.00);
-
         return [
             'customer_id' => $this->customer_id,
             'route_id' => $this->route_id,
-            'payment_status' => $this->payment_status,
-            'total_amount' => $totalAmount,
-            'total_amount_excluding_refunds' => $totalAmount,
-            'paid_amount' => match ($this->payment_status) {
-                'partial' => $this->paid_amount,
-                'paid' => $totalAmount,
-                default => 0,
-            },
             'notes' => $this->notes,
             'products' => $selectedProducts,
             'box_balance_returned' => $this->box_balance_returned,
@@ -180,6 +146,19 @@ class UpdateSaleModal extends Component
 
     public function render()
     {
-        return view('livewire.sales.update-sale-modal');
+        $sale = $this->selectedSale;
+
+        // Keep the sale's own customer and route selectable even when inactive.
+        return view('livewire.sales.update-sale-modal', [
+            'customers' => $sale && !$this->contextCustomerId
+                ? Customer::withTrashed()
+                    ->where(fn ($q) => $q->where('active', true)->whereNull('deleted_at'))
+                    ->orWhere('id', $sale->customer_id)
+                    ->orderBy('name')->get(['id', 'name'])->toArray()
+                : [],
+            'routes' => $sale && !$this->contextRouteId
+                ? Route::where('status', Route::STATUS_ACTIVE)->orWhere('id', $sale->route_id)->orderBy('title')->get()
+                : [],
+        ]);
     }
 }

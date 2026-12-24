@@ -22,6 +22,7 @@ new class extends Component {
     public function mount()
     {
         $this->selectedRoute = Route::findOrFail(request()->route('route'));
+        abort_unless(auth()->user()->can('view', $this->selectedRoute), 403);
         if (session()->has('banner')) {
             $this->dispatch('show-message-banner', [
                 'text' => session('banner.text'),
@@ -34,7 +35,7 @@ new class extends Component {
 };
 ?>
 <section class="w-full">
-    <livewire:alerts.message-banner banner-id="routes" />
+    <livewire:alerts.message-banner wire:key="message-banner-routes" banner-id="routes" />
     <x-layouts.routes.layout :heading="$selectedRoute->title ?? 'Detalles de la Ruta'" :subheading="'Información detallada de la ruta creada el ' . $selectedRoute->created_at->format('d/m/Y')">
         <div class="flex items-center justify-between mb-4">
             <h2 class="text-xl font-semibold text-gray-900">Detalles de la Ruta</h2>
@@ -93,7 +94,7 @@ new class extends Component {
             </div>
         </div>
 
-        @livewire('notes.notes-displayer', ['notable_type' => Route::class, 'notable_id' => $selectedRoute->id])
+        @livewire('notes.notes-displayer', ['notable_type' => Route::class, 'notable_id' => $selectedRoute->id], key('notes-displayer'))
 
         <!-- Sales History Section -->
         <div class="mt-2">
@@ -101,7 +102,7 @@ new class extends Component {
                 <h3 class="text-lg font-medium text-gray-900">Historial de Ventas en Ruta
                 </h3>
             </div>
-            @livewire('sales.tables.sales-table', ['route_id' => $selectedRoute->id])
+            @livewire('sales.tables.sales-table', ['route_id' => $selectedRoute->id], key('sales-table'))
         </div>
     <flux:separator class="my-6" />
 
@@ -110,9 +111,9 @@ new class extends Component {
                 <h3 class="text-lg font-medium text-gray-900">Historial de Gastos en Ruta</h3>
             </div>
             <div class="py-4">
-                <livewire:alerts.message-banner banner-id="expenses" />
+                <livewire:alerts.message-banner wire:key="message-banner-expenses" banner-id="expenses" />
             </div>
-            @livewire('accounting.expenses.tables.expenses-table', ['route_id' => $selectedRoute->id])
+            @livewire('accounting.expenses.tables.expenses-table', ['route_id' => $selectedRoute->id], key('expenses-table'))
         </div>
 
     <flux:separator class="my-6" />
@@ -255,7 +256,7 @@ new class extends Component {
             @endif
         </div>
 
-        <livewire:routes.update-route-modal />
-        <livewire:routes.close-route-modal />
+        <livewire:routes.update-route-modal wire:key="update-route-modal" />
+        <livewire:routes.close-route-modal wire:key="close-route-modal" />
     </x-layouts.routes.layout>
 </section>

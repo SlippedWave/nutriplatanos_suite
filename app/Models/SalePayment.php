@@ -50,7 +50,17 @@ class SalePayment extends Model
         'check' => 'Cheque',
         'card' => 'Tarjeta',
         'other' => 'Otro',
+        'credit' => 'Saldo a favor',
     ];
+
+    /**
+     * Methods that bring new money in. Paying with credit does not: that money
+     * was already counted when the customer first paid it.
+     */
+    public static function incomeMethods(): array
+    {
+        return array_diff_key(self::PAYMENT_METHODS, ['credit' => true]);
+    }
 
     /**
      * Get the sale this payment belongs to.

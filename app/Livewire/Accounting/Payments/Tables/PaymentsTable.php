@@ -21,6 +21,7 @@ class PaymentsTable extends Component
 
     // Dispatch optimization: remember last value sent to parent
     public ?float $lastDispatchedPaymentsTotal = null;
+    public ?float $lastDispatchedRefundsTotal = null;
 
     protected SalePaymentService $salePaymentService;
 
@@ -91,12 +92,17 @@ class PaymentsTable extends Component
             $this->perPage
         );
 
-        $totalAmount = (float) $payments->sum('amount');
+        $totalAmount = $this->salePaymentService->getIncomeTotal($this->startDate, $this->endDate);
+        $refundsTotal = $this->salePaymentService->getCashRefundsTotal($this->startDate, $this->endDate);
 
         // Dispatch only on change to reduce event and DOM churn
         if ($this->lastDispatchedPaymentsTotal !== $totalAmount) {
             $this->lastDispatchedPaymentsTotal = $totalAmount;
             $this->dispatch('paymentsTotalUpdated', $totalAmount);
+        }
+        if ($this->lastDispatchedRefundsTotal !== $refundsTotal) {
+            $this->lastDispatchedRefundsTotal = $refundsTotal;
+            $this->dispatch('refundsTotalUpdated', $refundsTotal);
         }
 
         return view('livewire.accounting.payments.tables.payments-table', compact('payments', 'totalAmount'));

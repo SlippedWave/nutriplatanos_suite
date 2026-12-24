@@ -3,6 +3,8 @@
         <flux:heading size="lg">{{ __('Crear Nuevo Gasto') }}</flux:heading>
     </div>
 
+    <livewire:alerts.message-banner wire:key="message-banner-expenses" banner-id="expenses" />
+
     <form wire:submit.prevent="createExpense" class="space-y-4">
          @if(!$contextUserId && in_array($currentUser->role, ['admin', 'coordinator']))
             <flux:field class="md:col-span-2">
@@ -42,7 +44,7 @@
 
         <flux:field>
             <flux:textarea wire:model="notes" label="{{ __('Notas') }}"
-            placeholder="{{ __('Notas adicionales sobre el usuario') }}" rows="3"
+            placeholder="{{ __('Notas adicionales sobre el gasto') }}" rows="3"
             class="text-[var(--color-text)]!" />
         </flux:field>
 

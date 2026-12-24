@@ -1,5 +1,7 @@
 <div class="space-y-6">
-    <livewire:alerts.message-banner banner-id="sales" />
+    {{-- Child components need explicit keys: without them Livewire recreates every
+         modal and banner on refresh and the confirmation message is lost. --}}
+    <livewire:alerts.message-banner wire:key="message-banner-sales" banner-id="sales" />
 
     <div class="flex flex-col gap-4">
         <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
@@ -117,7 +119,7 @@
                         </th>
 
                         <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Reembolso
+                            Devolución
                         </th>
 
                         <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -219,7 +221,7 @@
 
                                     @if (!$sale->trashed())
                                         <!-- Payment Actions (only for unpaid/partial sales) -->
-                                        @if (in_array($sale->payment_status, ['pending', 'partial']))
+                                        @if (in_array($sale->payment_status, ['pending', 'partial']) && Auth::user()->can('collect', $sale))
                                             <flux:button size="sm" variant="ghost"
                                                 wire:click="$dispatch('open-add-payment-modal', { saleId: {{ $sale->id }} })"
                                                 icon="credit-card" aria-label="Agregar pago"
@@ -234,13 +236,14 @@
                                                 class="text-blue-600 hover:text-blue-700" />
                                         @endif
 
-                                        @if (!$sale->refund)
+                                        @if (!$sale->refund && Auth::user()->can('refund', $sale))
                                             <flux:button size="sm" variant="ghost"
                                                 wire:click="openRefundModal({{ $sale->id }})"
-                                                icon="arrow-uturn-left" aria-label="Agregar reembolso"
+                                                icon="arrow-uturn-left" aria-label="Registrar devolución"
                                                 class="text-orange-600 hover:text-orange-700" />
                                         @endif
 
+                                        @can('update', $sale)
                                         <flux:button size="sm" variant="ghost"
                                             wire:click="$dispatch('open-update-sale-modal', { saleId: {{ $sale->id }} })" icon="pencil"
                                             aria-label="Editar venta" />
@@ -248,6 +251,7 @@
                                         <flux:button size="sm" variant="ghost"
                                             wire:click="$dispatch('open-delete-sale-modal', { saleId: {{ $sale->id }} })" icon="trash"
                                             aria-label="Eliminar venta" />
+                                        @endcan
                                     @endif
                                 </div>
                             </td>
@@ -302,14 +306,14 @@
     </div>
 
     <!-- Modals -->
-    <livewire:sales.create-sale-modal :contextRouteId="$contextRouteId" :contextCustomerId="$contextCustomerId" />
-    <livewire:sales.update-sale-modal :contextRouteId="$contextRouteId" :contextCustomerId="$contextCustomerId" />
-    <livewire:sales.view-sale-modal />
-    <livewire:sales.delete-sale-modal />
-    <livewire:sales.payment-history-modal />
-    <livewire:sales.add-payment-modal :contextRouteId="$contextRouteId" />
+    <livewire:sales.create-sale-modal wire:key="create-sale-modal" :contextRouteId="$contextRouteId" :contextCustomerId="$contextCustomerId" />
+    <livewire:sales.update-sale-modal wire:key="update-sale-modal" :contextRouteId="$contextRouteId" :contextCustomerId="$contextCustomerId" />
+    <livewire:sales.view-sale-modal wire:key="view-sale-modal" />
+    <livewire:sales.delete-sale-modal wire:key="delete-sale-modal" />
+    <livewire:sales.payment-history-modal wire:key="payment-history-modal" />
+    <livewire:sales.add-payment-modal wire:key="add-payment-modal" :contextRouteId="$contextRouteId" />
 
-    <livewire:refunds.create-refund-modal />
-    <livewire:refunds.update-refund-modal />
-    <livewire:refunds.delete-refund-modal />
+    <livewire:refunds.create-refund-modal wire:key="create-refund-modal" />
+    <livewire:refunds.update-refund-modal wire:key="update-refund-modal" />
+    <livewire:refunds.delete-refund-modal wire:key="delete-refund-modal" />
 </div>

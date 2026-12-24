@@ -4,6 +4,7 @@ namespace App\Livewire\Sales;
 
 use App\Models\Sale;
 use App\Services\SaleService;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class DeleteSaleModal extends Component
@@ -11,6 +12,7 @@ class DeleteSaleModal extends Component
     public bool $showDeleteModal = false;
 
     public ?Sale $selectedSale = null;
+    public ?string $blockReason = null;
 
     protected SaleService $saleService;
 
@@ -25,7 +27,11 @@ class DeleteSaleModal extends Component
 
     public function openDeleteModal(int $saleId)
     {
-        $this->selectedSale = Sale::findOrFail($saleId);        
+        $sale = Sale::findOrFail($saleId);
+        Gate::authorize('delete', $sale);
+
+        $this->selectedSale = $sale;
+        $this->blockReason = $this->saleService->deletionBlockReason($sale);
         $this->showDeleteModal = true;
     }
 
@@ -66,6 +72,9 @@ class DeleteSaleModal extends Component
                 $this->showDeleteModal = false;
                 return;
             }
+
+            // Shown inside the modal: the page banner sits behind it.
+            $this->blockReason = $message;
 
         } catch (\Exception $e) {
             $this->dispatch('show-message-banner', [

@@ -199,12 +199,21 @@ class Sale extends Model
     }
 
     /**
+     * Payments minus whatever was handed back to the customer (in cash or as
+     * credit) when a refund exceeded what they still owed.
+     */
+    public function getNetPaidAttribute(): float
+    {
+        return round($this->total_paid - (float) $this->refund()->sum('settled_amount'), 2);
+    }
+
+    /**
      * Amount still owed on this sale (never negative).
      */
     public function getRemainingBalanceAttribute(): float
     {
         $netOwed = (float) ($this->total_amount_excluding_refunds ?? $this->total_amount);
-        return max(0.0, $netOwed - $this->total_paid);
+        return max(0.0, round($netOwed - $this->net_paid, 2));
     }
 
     /**
@@ -244,16 +253,17 @@ class Sale extends Model
     {
         $this->load(['payments', 'productList']);
 
-        if ($this->payments->isEmpty()) {
-            $this->payment_status = 'pending';
-        } elseif ($this->isFullyPaid()) {
+        $netPaid = $this->net_paid;
+
+        if ($this->isFullyPaid()) {
             $this->payment_status = 'paid';
+        } elseif ($netPaid <= 0.01) {
+            $this->payment_status = 'pending';
         } else {
             $this->payment_status = 'partial';
         }
 
-        // Update the legacy paid_amount field for backwards compatibility
-        $this->paid_amount = $this->total_paid;
+        $this->paid_amount = max(0.0, $netPaid);
 
         $this->save();
     }

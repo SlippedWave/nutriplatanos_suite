@@ -55,10 +55,11 @@ class ExpensesTable extends Component
         $this->hideFilters = $hideFilters;
         $this->dateFilter = $dateFilter;
 
-        $this->canCreateNewExpense = !empty($this->contextRouteId)
-            && Route::where('id', $this->contextRouteId)->where('status', 'active')->exists()
-            && (Auth::user()->role === 'admin' || Route::where('id', $this->contextRouteId)->where('id', Auth::id())->exists())
-            || empty($this->contextRouteId) && empty($this->contextUserId);
+        // Inside a route its own rules decide; elsewhere it is a back-office action.
+        $route = $this->contextRouteId ? Route::find($this->contextRouteId) : null;
+        $this->canCreateNewExpense = $this->contextRouteId
+            ? $route !== null && $route->isActive() && Auth::user()->can('operate', $route)
+            : !Auth::user()->isCarrier();
 
         // Initialize date filter window
         $this->applyDateFilter();

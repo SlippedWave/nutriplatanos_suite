@@ -4,6 +4,8 @@
         <flux:heading size="lg">{{ __('Crear Nueva Venta') }}</flux:heading>
     </div>
 
+    <livewire:alerts.message-banner wire:key="message-banner-sales" banner-id="sales" />
+
     <div class="space-y-4">
         @if ($showCreateModal && session()->has('error'))
             <div class="bg-red-50 border border-red-200 rounded-md p-4">
@@ -40,14 +42,8 @@
             class="grid grid-cols-1 @if ($contextRouteId || $contextCustomerId) md:grid-cols-1 @else md:grid-cols-2 @endif gap-4">
             <!-- Customer Selection -->
             @if (!$contextCustomerId)
-                <flux:field>
-                    <flux:select wire:model="customer_id" label="{{ __('Cliente') }}" required>
-                        <option value="">Seleccionar cliente...</option>
-                        @foreach ($customers as $customer)
-                            <option value="{{ $customer->id }}">{{ $customer->name }}</option>
-                        @endforeach
-                    </flux:select>
-                </flux:field>
+                <x-searchable-select model="customer_id" label="{{ __('Cliente') }}" :options="$customers"
+                    placeholder="Escribe el nombre del cliente..." />
             @endif
 
             <!-- Route Selection -->
@@ -65,7 +61,7 @@
 
         <flux:separator class="my-6" />
 
-        <livewire:sales.product-list-editor wire:model="saleProducts" />
+        <livewire:sales.product-list-editor wire:key="product-list-editor" wire:model="saleProducts" />
         <flux:error name="products" />
 
         <!-- Payment Status -->
