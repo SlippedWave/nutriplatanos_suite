@@ -1,5 +1,5 @@
 <flux:modal wire:model="showPaymentHistoryModal"
-    class="space-y-6 mx-auto border-0 bg-background! w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-3xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+    class="space-y-6 mx-auto border-0 bg-background! w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-3xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg" class="text-base sm:text-lg">{{ __('Historial de Pagos') }}</flux:heading>
     </div>
@@ -7,49 +7,32 @@
     <div class="space-y-4">
         @if ($selectedSale)
             <!-- Sale Information Summary -->
-            <div class="bg-blue-50 p-3 sm:p-4 rounded-lg">
-                <h3 class="text-sm font-medium text-blue-900 mb-2">Información de la Venta</h3>
+            <div class="surface-total p-4">
+                <h3 class="text-sm font-medium text-gray-900 mb-2">Información de la Venta</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm">
                     <div>
-                        <span class="text-blue-700">Cliente:</span>
+                        <span class="text-gray-600">Cliente:</span>
                         <span
-                            class="text-blue-900 font-medium break-words">{{ $selectedSale->customer->name ?? 'N/A' }}</span>
+                            class="text-gray-900 font-medium break-words">{{ $selectedSale->customer->name ?? 'N/A' }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Fecha:</span>
-                        <span class="text-blue-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
+                        <span class="text-gray-600">Fecha:</span>
+                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Total:</span>
+                        <span class="text-gray-600">Total:</span>
                         <span
-                            class="text-blue-900 font-medium">${{ number_format($selectedSale->productList->sum('total_price'), 2) }}</span>
+                            class="text-gray-900 font-medium">${{ number_format($selectedSale->productList->sum('total_price'), 2) }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Total Pagado:</span>
+                        <span class="text-gray-600">Total Pagado:</span>
                         <span
-                            class="text-blue-900 font-medium">${{ number_format($selectedSale->total_paid, 2) }}</span>
+                            class="text-gray-900 font-medium">${{ number_format($selectedSale->total_paid, 2) }}</span>
                     </div>
                     <div class="sm:col-span-2">
-                        <span class="text-blue-700">Estado de Pago:</span>
-                        @php
-                            $statusColors = [
-                                'pending' => 'bg-yellow-100 text-yellow-800',
-                                'paid' => 'bg-green-100 text-green-800',
-                                'partial' => 'bg-blue-100 text-blue-800',
-                                'cancelled' => 'bg-red-100 text-red-800',
-                            ];
-                            $statusLabels = [
-                                'pending' => 'Pendiente',
-                                'paid' => 'Pagado',
-                                'partial' => 'Parcial',
-                                'cancelled' => 'Cancelado',
-                            ];
-                        @endphp
+                        <span class="text-gray-600">Estado de Pago:</span>
                         <div class="mt-1">
-                            <span
-                                class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {{ $statusColors[$selectedSale->payment_status] ?? 'bg-gray-100 text-gray-800' }}">
-                                {{ $statusLabels[$selectedSale->payment_status] ?? $selectedSale->payment_status }}
-                            </span>
+                            <x-payment-status :status="$selectedSale->payment_status" />
                         </div>
                     </div>
                 </div>
@@ -64,7 +47,7 @@
                     <!-- Mobile cards -->
                     <div class="space-y-2 md:hidden">
                         @foreach ($selectedSale->payments->sortByDesc('payment_date') as $payment)
-                            <div class="bg-white border border-gray-200 rounded-lg p-3">
+                            <div class="surface p-3">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <div class="text-xs text-gray-500">
@@ -92,7 +75,7 @@
                                     <flux:button size="sm" variant="ghost" icon="trash" aria-label="Eliminar pago"
                                         wire:click="deletePayment({{ $payment->id }})"
                                         wire:confirm="¿Eliminar este pago de ${{ number_format($payment->amount, 2) }}?"
-                                        class="text-red-600 hover:text-red-700" />
+                                        class="text-danger-600 hover:text-danger-700" />
                                     @endcan
                                 </div>
                             </div>
@@ -100,7 +83,7 @@
                     </div>
 
                     <!-- Table for md+ -->
-                    <div class="bg-white border border-gray-200 rounded-lg overflow-x-auto hidden md:block">
+                    <div class="surface overflow-x-auto hidden md:block">
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
@@ -155,7 +138,7 @@
                                             <flux:button size="sm" variant="ghost" icon="trash" aria-label="Eliminar pago"
                                                 wire:click="deletePayment({{ $payment->id }})"
                                                 wire:confirm="¿Eliminar este pago de ${{ number_format($payment->amount, 2) }}?"
-                                                class="text-red-600 hover:text-red-700" />
+                                                class="text-danger-600 hover:text-danger-700" />
                                             @endcan
                                         </td>
                                     </tr>
@@ -173,7 +156,7 @@
                     </div>
 
                     <!-- Payment Summary -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 rounded-lg">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 surface-muted">
                         <div>
                             <span class="text-sm text-gray-600">Total de Pagos:</span>
                             <span class="block text-lg font-semibold text-gray-900">
@@ -183,8 +166,8 @@
                         <div>
                             <span class="text-sm text-gray-600">Saldo Pendiente:</span>
                             <span
-                                class="block text-lg font-semibold 
-                                @if ($selectedSale->remaining_balance > 0) text-red-600 @else text-green-600 @endif">
+                                class="block text-lg font-semibold
+                                @if ($selectedSale->remaining_balance > 0) text-danger-600 @else text-success-600 @endif">
                                 ${{ number_format($selectedSale->remaining_balance, 2) }}
                             </span>
                         </div>

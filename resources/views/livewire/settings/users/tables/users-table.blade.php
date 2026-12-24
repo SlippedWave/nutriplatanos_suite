@@ -1,18 +1,18 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-4">
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
+        <div class="surface p-3 sm:p-4">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex-1">
-                    <flux:input 
+                    <flux:input
                         wire:model.live.debounce.300ms="search"
                         placeholder="{{ __('Buscar usuarios...') }}"
                     />
                 </div>
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <flux:button 
-                        variant="primary" 
+                    <flux:button
+                        :variant="$includeDeleted ? 'filled' : 'outline'"
                         wire:click="toggleIncludeDeleted"
-                        class="{{ $includeDeleted ? 'bg-gray-100! text-gray-900!' : 'bg-background! text-gray-500! hover:bg-gray-50!' }}" 
+                        :aria-pressed="$includeDeleted ? 'true' : 'false'"
                         aria-label="{{ $includeDeleted ? __('Ocultar usuarios eliminados') : __('Incluir usuarios eliminados') }}"
                     >
                         {{ $includeDeleted ? __('Ocultar eliminados') : __('Incluir eliminados') }}
@@ -23,8 +23,8 @@
                         <option value="50">50</option>
                         <option value="100">100</option>
                     </flux:select>
-                    <flux:button 
-                        variant="primary" 
+                    <flux:button
+                        variant="primary"
                         icon="plus"
                         wire:click="$dispatch('open-create-user-modal')"
                     >
@@ -36,13 +36,13 @@
     </div>
 
     <!-- Users Table -->
-    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <!-- Table Header -->
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 w-[300px]" 
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 w-[300px]"
                             wire:click="sortBy('name')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Nombre') }}
@@ -55,8 +55,8 @@
                                 @endif
                             </div>
                         </th>
-                        
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]" 
+
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]"
                             wire:click="sortBy('email')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Correo electrónico') }}
@@ -70,7 +70,7 @@
                             </div>
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]" 
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]"
                             wire:click="sortBy('phone')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Teléfono') }}
@@ -83,9 +83,9 @@
                                 @endif
                             </div>
                         </th>
-                        
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]" 
+
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]"
                             wire:click="sortBy('role')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Rol') }}
@@ -98,8 +98,8 @@
                                 @endif
                             </div>
                         </th>
-                        
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]" 
+
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]"
                             wire:click="sortBy('created_at')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Fecha de registro') }}
@@ -113,7 +113,7 @@
                             </div>
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]" 
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 max-w-[220px]"
                             wire:click="sortBy('last_login_at')">
                             <div class="flex items-center gap-2 justify-center">
                                 {{ __('Último acceso') }}
@@ -134,7 +134,7 @@
                         <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider max-w-[220px]">
                             {{ __('Contacto de emergencia') }}
                         </th>
-                        
+
                         <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider max-w-[220px]">
                             {{ __('Acciones') }}
                         </th>
@@ -152,28 +152,12 @@
                                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-900 font-medium text-sm">
                                             {{ $user->initials() }}
                                         </span>
-                                        
+
                                     </div>
-                                    
+
                                     <div class="min-w-0 flex-col items-center justify-center text-center">
                                         <div class="text-sm font-medium text-gray-900 break-words">{{ $user->name }}</div>
-                                        @switch($user->role)
-                                            @case('admin')
-                                                <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-primary-100 text-yellow-800">
-                                                    {{ __('Admin') }}
-                                                </span>
-                                                @break
-                                                @case('carrier')
-                                                <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-slate-100 text-blue-800">
-                                                    {{ __('Transportista') }}
-                                                </span>
-                                                @break
-                                                @case('coordinator')
-                                                <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-secondary-100 text-green-800">
-                                                    {{ __('Coordinador') }}
-                                                </span>
-                                                @break
-                                        @endswitch
+                                        <x-role-badge :role="$user->role" />
 
                                         @if(isset($user->curp) && $user->curp)
                                             <div class="text-sm text-gray-500 break-words">CURP: {{ $user->curp }}</div>
@@ -184,7 +168,7 @@
                                     </div>
                                 </div>
                             </td>
-                            
+
                             <!-- Email Column -->
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="min-w-0">
@@ -200,29 +184,10 @@
                             <!-- Role Column -->
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="text-sm text-gray-900">
-                                    @switch($user->role)
-                                        @case('admin')
-                                            <span class="inline-flex items-center py-0.5 px-2 rounded-full  
-                                                text-xs font-medium bg-primary-100 text-yellow-800">
-                                                {{ __('Admin') }}
-                                            </span>
-                                            @break
-                                        @case('carrier')
-                                            <span class="inline-flex items-center py-0.5 px-2 rounded-full  
-                                                text-xs font-medium bg-slate-100 text-blue-800">
-                                                {{ __('Transportista') }}
-                                            </span>
-                                            @break
-                                        @case('coordinator')
-                                            <span class="inline-flex items-center py-0.5 px-2 rounded-full  
-                                                text-xs font-medium bg-secondary-100 text-green-800">
-                                                {{ __('Coordinador') }}
-                                            </span>
-                                            @break
-                                    @endswitch
+                                    <x-role-badge :role="$user->role" />
                                 </div>
                             </td>
-                            
+
                             <!-- Created At Column -->
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="text-sm text-gray-900">
@@ -271,45 +236,43 @@
                                     @endif
                                 </div>
                             </td>
-                            
+
                             <!-- Actions Column -->
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="flex items-center gap-2 justify-center">
                                     @if ($user->trashed())
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="eye"
                                             wire:click="$dispatch('open-view-user-modal', { userId: {{ $user->id }} })"
                                             aria-label="{{ __('Ver usuario') }}"
                                         />
 
                                         <div class="mt-2">
-                                            <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-danger-100 text-danger-800">
-                                                {{ __('Usuario eliminado') }}
-                                            </span>
+                                            <x-badge tone="danger">{{ __('Usuario eliminado') }}</x-badge>
                                         </div>
                                     @else
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="pencil"
                                             wire:click="$dispatch('open-update-user-modal', { userId: {{ $user->id }} })"
                                             aria-label="{{ __('Editar usuario') }}"
                                         />
-                                        
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="eye"
                                             wire:click="$dispatch('open-view-user-modal', { userId: {{ $user->id }} })"
                                             aria-label="{{ __('Ver usuario') }}"
                                         />
-                                        
+
                                         @if($user->id !== auth()->id())
-                                            <flux:button 
-                                                variant="ghost" 
-                                                size="sm" 
+                                            <flux:button
+                                                variant="ghost"
+                                                size="sm"
                                                 icon="trash"
                                                 class="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
                                                 wire:click="$dispatch('open-delete-user-modal', { userId: {{ $user->id }} })"

@@ -1,6 +1,6 @@
 <div class="space-y-4">
     @foreach($model as $index => $movement)
-        <div class="bg-gray-50 p-4 rounded-lg" wire:key="box-movement-{{ $index }}">
+        <div class="surface-muted p-4" wire:key="box-movement-{{ $index }}">
             <div class="flex items-start justify-between mb-3">
                 <span class="text-sm font-medium text-gray-700">{{ __('Movimiento de caja') }} {{ $index + 1 }}</span>
                 @if($editable && count($model) >= 1)

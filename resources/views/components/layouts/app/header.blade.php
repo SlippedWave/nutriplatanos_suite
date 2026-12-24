@@ -9,9 +9,9 @@ $role = auth()->user()->role ?? 'guest';
     @include('partials.head')
 </head>
 
-<body class="min-h-screen">
+<body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
     <!-- Main Header -->
-    <flux:header container class="border-b border-slate-50 shadow-lg ">
+    <flux:header container class="sticky top-0 z-30 border-b border-gray-200 bg-white/90 backdrop-blur">
         <!-- Mobile menu toggle -->
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
@@ -49,14 +49,14 @@ $role = auth()->user()->role ?? 'guest';
         <flux:dropdown position="top" align="end" class="hidden md:block">
             <flux:profile class="cursor-pointer hover:bg-slate-100! " :initials="auth()->user()->initials()"
                 icon-trailing="chevron-down" :name="auth()->user()->name" avatar:name="auth()->user()->name"
-                avatar:class="bg-banana-100! text-banana-900! font-medium! text-sm!" />
+                avatar:class="bg-primary-100! text-primary-900! font-medium! text-sm!" />
 
             <flux:menu class="w-55 bg-background! border! border-gray-200! shadow-lg! rounded-lg! space-y-2! p-2!">
                 <!-- User Info -->
                 <div class="">
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-banana-100 text-banana-900 font-medium text-sm">
+                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-900 font-medium text-sm">
                             {{ auth()->user()->initials() }}
                         </span>
                         <div class="flex-1 min-w-0">
@@ -135,7 +135,7 @@ $role = auth()->user()->role ?? 'guest';
         <div class="p-2 border-t border-gray-100">
             <div class="flex items-center gap-3 mb-4">
                 <span
-                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary-100)] text-[var(--color-primary-700)] font-medium">
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-800 font-medium">
                     {{ auth()->user()->initials() }}
                 </span>
                 <div class="flex-1 min-w-0">

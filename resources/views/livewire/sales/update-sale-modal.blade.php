@@ -1,5 +1,5 @@
 <flux:modal wire:model="showUpdateModal"
-    class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-2xl md:max-w-3xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+    class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-2xl md:max-w-3xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg">{{ __('Actualizar Venta') }}</flux:heading>
     </div>
@@ -28,7 +28,7 @@
                 @endif
             </div>
 
-            <p class="text-sm text-gray-500 bg-gray-50 rounded-lg p-3">
+            <p class="text-sm text-gray-500 surface-muted p-3">
                 Pagado: <strong>${{ number_format($selectedSale->paid_amount, 2) }}</strong>.
                 Los pagos se agregan o eliminan desde los botones de pago de la tabla de ventas.
             </p>

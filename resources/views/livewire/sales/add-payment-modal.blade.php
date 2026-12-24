@@ -1,5 +1,5 @@
 <flux:modal wire:model="showAddPaymentModal"
-    class="space-y-6 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+    class="space-y-6 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg">{{ __('Agregar Pago') }}</flux:heading>
     </div>
@@ -10,35 +10,35 @@
 
         @if ($selectedSale)
             <!-- Sale Information Summary -->
-            <div class="bg-blue-50 p-4 rounded-lg">
-                <h3 class="text-sm font-medium text-blue-900 mb-2">Información de la Venta</h3>
+            <div class="surface-total p-4">
+                <h3 class="text-sm font-medium text-gray-900 mb-2">Información de la Venta</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                     <div>
-                        <span class="text-blue-700">Cliente:</span>
+                        <span class="text-gray-600">Cliente:</span>
                         <span
-                            class="text-blue-900 font-medium break-words">{{ $selectedSale->customer->name ?? 'N/A' }}</span>
+                            class="text-gray-900 font-medium break-words">{{ $selectedSale->customer->name ?? 'N/A' }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Fecha:</span>
-                        <span class="text-blue-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
+                        <span class="text-gray-600">Fecha:</span>
+                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Total:</span>
+                        <span class="text-gray-600">Total:</span>
                         <span
-                            class="text-blue-900 font-medium">${{ number_format($selectedSale->productList->sum('total_price'), 2) }}</span>
+                            class="text-gray-900 font-medium">${{ number_format($selectedSale->productList->sum('total_price'), 2) }}</span>
                     </div>
                     <div>
-                        <span class="text-blue-700">Pagado:</span>
+                        <span class="text-gray-600">Pagado:</span>
                         <span
-                            class="text-blue-900 font-medium">${{ number_format($selectedSale->net_paid, 2) }}</span>
+                            class="text-gray-900 font-medium">${{ number_format($selectedSale->net_paid, 2) }}</span>
                     </div>
                     <div class="col-span-2">
-                        <span class="text-blue-700">Saldo Pendiente:</span>
+                        <span class="text-gray-600">Saldo Pendiente:</span>
                         <span
-                            class="text-blue-900 font-bold text-lg">${{ number_format($selectedSale->remaining_balance, 2) }}</span>
+                            class="text-gray-900 font-bold text-lg">${{ number_format($selectedSale->remaining_balance, 2) }}</span>
                     </div>
                     @if ($customerCredit > 0)
-                        <div class="col-span-2 text-green-700">
+                        <div class="col-span-2 text-success-700">
                             Saldo a favor disponible: <strong>${{ number_format($customerCredit, 2) }}</strong>
                         </div>
                     @endif

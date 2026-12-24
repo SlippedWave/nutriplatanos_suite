@@ -6,12 +6,12 @@
                 <div class="flex gap-2">
                     <flux:button size="sm" variant="ghost" icon="pencil"
                         wire:click="$dispatch('open-update-refund-modal', { refund_id: {{ $refund->id }} })"
-                        class="text-blue-600 hover:text-blue-700">
+                        class="text-info-600 hover:text-info-700">
                         {{ __('Editar') }}
                     </flux:button>
                     <flux:button size="sm" variant="ghost" icon="trash"
                         wire:click="$dispatch('open-delete-refund-modal', { refund_id: {{ $refund->id }} })"
-                        class="text-red-600 hover:text-red-700">
+                        class="text-danger-600 hover:text-danger-700">
                         {{ __('Eliminar') }}
                     </flux:button>
                 </div>
@@ -20,9 +20,7 @@
             <div class="bg-orange-50 border border-orange-200 rounded-lg p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-medium text-orange-900">Método</span>
-                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800">
-                        {{ \App\Models\Refund::REFUND_METHODS[$refund->refund_method] ?? $refund->refund_method }}
-                    </span>
+                    <x-badge tone="refund">{{ \App\Models\Refund::REFUND_METHODS[$refund->refund_method] ?? $refund->refund_method }}</x-badge>
                 </div>
 
                 <div class="flex items-center justify-between">

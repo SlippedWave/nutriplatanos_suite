@@ -113,17 +113,6 @@ class Route extends Model
     }
 
     /**
-     * Get status color for UI display.
-     */
-    public function getStatusColorAttribute(): string
-    {
-        return match ($this->status) {
-            self::STATUS_ACTIVE => 'green',
-            self::STATUS_CLOSED => 'yellow',
-        };
-    }
-
-    /**
      * Scope to get only archived routes.
      */
     public function scopeClosed($query)

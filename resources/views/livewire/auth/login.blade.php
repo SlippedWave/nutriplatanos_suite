@@ -46,22 +46,22 @@ new #[Layout('components.layouts.auth')] class extends Component {
             'email' => __('Las credenciales proporcionadas no coinciden con nuestros registros.'),
             ]);
         }
-        
+
         // Check if user is active
         if (!Auth::user()->active) {
             Auth::logout();
             RateLimiter::hit($this->throttleKey());
-            
+
             throw ValidationException::withMessages([
             'email' => __('Tu cuenta está inactiva. Contacta con el administrador.'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
-        
+
         // Update last login information
         Auth::user()->updateLoginTracking(request()->ip());
-        
+
         Session::regenerate();
 
         $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
@@ -106,7 +106,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
     <form wire:submit="login" class="flex flex-col space-y-3">
         <!-- Email Address -->
         <flux:field>
-            <flux:label class="text-accent-foreground">{{ __('Correo electrónico') }}</flux:label>
+            <flux:label>{{ __('Correo electrónico') }}</flux:label>
             <flux:input wire:model="email" type="email" required autofocus autocomplete="email"
                 placeholder="email@ejemplo.com" class="text-[var(--color-text)]!" />
         </flux:field>

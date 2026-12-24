@@ -1,10 +1,10 @@
-<div class="mt-6">
+<x-card class="my-6">
     <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Notas:</h3>
+        <h3 class="text-lg font-medium text-gray-900">Notas</h3>
         @if(!method_exists($notable, 'trashed') || !$notable->trashed())
-            <flux:button 
-            variant="primary" 
-            class="bg-secondary-400! hover:bg-secondary-300!"
+            <flux:button
+            variant="primary"
+            class="btn-secondary"
             icon="plus"
             wire:click="openCreateNoteModal">
             Añadir nota
@@ -21,8 +21,6 @@
         @endforelse
     </ul>
 
-    <flux:separator class="my-6" />
-
     @include('components.notes.create-note-modal')
-    
-</div>
+
+</x-card>

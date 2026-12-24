@@ -1,11 +1,11 @@
-<flux:modal wire:model="showDeleteModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+<flux:modal wire:model="showDeleteModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg" class="text-danger-800!">{{ __('Eliminar Usuario') }}</flux:heading>
     </div>
 
     @if($selectedUser)
         <div class="space-y-4">
-            <div class="bg-danger-50 rounded-lg p-4">
+            <div class="rounded-xl bg-danger-50 p-4 ring-1 ring-inset ring-danger-200">
                 <div class="flex">
                     <div class="flex-shrink-0">
                         <svg class="h-5 w-5 text-danger-800!" viewBox="0 0 20 20" fill="currentColor">
@@ -20,7 +20,7 @@
                     </div>
                 </div>
             </div>
-            <div class="bg-gray-50 rounded-lg p-4">
+            <div class="surface-muted p-4">
                 <h4 class="font-medium text-gray-900">{{ __('Usuario a eliminar:') }}</h4>
                 <div class="mt-2 flex items-center gap-3">
                     <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-900 font-medium text-sm">

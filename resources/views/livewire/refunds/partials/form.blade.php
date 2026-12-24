@@ -1,7 +1,7 @@
 {{-- Shared by the create and update refund modals. Expects: $selectedSale, $formKey --}}
 <x-modal-error :message="$errorMessage" />
 
-<div class="bg-gray-50 rounded-lg p-4 grid grid-cols-2 gap-3 text-sm">
+<div class="surface-muted p-4 grid grid-cols-2 gap-3 text-sm">
     <div class="col-span-2">
         <span class="text-gray-500">Cliente:</span>
         <span class="font-medium text-gray-900">{{ $selectedSale->customer->name ?? 'Cliente eliminado' }}</span>

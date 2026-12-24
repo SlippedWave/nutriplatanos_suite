@@ -1,6 +1,6 @@
 <flux:modal wire:model="showCreateModal"
-    class="space-y-6 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
-    <flux:heading size="lg" class="font-semibold text-primary-600!">{{ __('Registrar devolución') }}</flux:heading>
+    class="space-y-6 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-md md:max-w-lg lg:max-w-2xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
+    <flux:heading size="lg" class="font-semibold">{{ __('Registrar devolución') }}</flux:heading>
 
     @if ($selectedSale)
         <form wire:submit.prevent="createRefund" class="space-y-4">

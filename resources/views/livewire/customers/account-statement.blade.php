@@ -2,17 +2,11 @@
     <h3 class="text-lg font-medium text-gray-900">Estado de Cuenta</h3>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p class="text-sm text-gray-500">Deuda pendiente</p>
-            <p class="text-xl font-semibold text-red-700">${{ number_format($debt, 2) }}</p>
-        </div>
-        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-            <p class="text-sm text-gray-500">Saldo a favor disponible</p>
-            <p class="text-xl font-semibold text-green-700">${{ number_format($credit, 2) }}</p>
-        </div>
+        <x-stat-card label="Deuda pendiente" :value="'$' . number_format($debt, 2)" icon="exclamation-circle" :tone="$debt > 0 ? 'danger' : 'neutral'" />
+        <x-stat-card label="Saldo a favor disponible" :value="'$' . number_format($credit, 2)" icon="wallet" :tone="$credit > 0 ? 'success' : 'neutral'" />
     </div>
 
-    <div class="overflow-x-auto bg-white ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-50">
                 <tr>
@@ -28,7 +22,7 @@
                         <td class="px-4 py-3 whitespace-nowrap text-gray-500">{{ $movement['date']->format('d/m/Y H:i') }}</td>
                         <td class="px-4 py-3 text-gray-900">{{ $movement['detail'] }}</td>
                         <td class="px-4 py-3 text-gray-500">#{{ $movement['sale_id'] }}</td>
-                        <td class="px-4 py-3 whitespace-nowrap text-right font-medium {{ $movement['type'] === 'sale' ? 'text-gray-900' : 'text-green-700' }}">
+                        <td class="px-4 py-3 whitespace-nowrap text-right font-medium {{ $movement['type'] === 'sale' ? 'text-gray-900' : 'text-success-700' }}">
                             {{ $movement['type'] === 'sale' ? '' : '−' }}${{ number_format($movement['amount'], 2) }}
                         </td>
                     </tr>

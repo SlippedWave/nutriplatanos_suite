@@ -1,6 +1,6 @@
 <div class="space-y-4">
     {{-- Filters --}}
-    <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
+    <div class="surface p-3 sm:p-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <flux:field>
                 <flux:label>{{ __('Cámara') }}</flux:label>
@@ -51,7 +51,7 @@
     </div>
 
     {{-- Table --}}
-    <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -70,14 +70,6 @@
                     @forelse($movements as $movement)
                         @php
                             $superseded = $movement->trashed();
-                            $typeColors = [
-                                'warehouse_to_route'  => 'blue',
-                                'route_to_warehouse'  => 'purple',
-                                'route_to_route'      => 'yellow',
-                                'truck_inventory'     => 'gray',
-                            ];
-                            $color = $typeColors[$movement->movement_type] ?? 'gray';
-                            $typeLabel = \App\Models\BoxMovement::MOVEMENT_TYPES[$movement->movement_type] ?? $movement->movement_type;
                             $contentLabel = \App\Models\BoxMovement::BOX_CONTENT_STATUSES[$movement->box_content_status] ?? '—';
                         @endphp
                         <tr class="{{ $superseded ? 'opacity-40 bg-gray-50' : 'hover:bg-gray-50' }}">
@@ -85,16 +77,14 @@
                                 {{ $movement->moved_at->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-4 py-3 text-sm whitespace-nowrap">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-{{ $color }}-100 text-{{ $color }}-800">
-                                    {{ $typeLabel }}
-                                </span>
+                                <x-movement-type :type="$movement->movement_type" />
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                                 {{ $movement->camera?->name ?? '—' }}
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                                 @if($movement->route)
-                                    <a href="{{ route('routes.show', $movement->route_id) }}" class="text-primary-600 hover:underline" wire:navigate>
+                                    <a href="{{ route('routes.show', $movement->route_id) }}" class="font-medium text-primary-700 hover:underline" wire:navigate>
                                         {{ $movement->route->title }}
                                     </a>
                                 @else
@@ -102,7 +92,7 @@
                                 @endif
                                 @if($movement->movement_type === 'route_to_route' && $movement->relatedRoute)
                                     <span class="text-gray-400">{{ ($movement->transfer_direction === 'in') ? '←' : '→' }}</span>
-                                    <a href="{{ route('routes.show', $movement->related_route_id) }}" class="text-primary-600 hover:underline" wire:navigate>
+                                    <a href="{{ route('routes.show', $movement->related_route_id) }}" class="font-medium text-primary-700 hover:underline" wire:navigate>
                                         {{ $movement->relatedRoute->title }}
                                     </a>
                                 @endif
@@ -118,9 +108,9 @@
                             </td>
                             <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 @if($superseded)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Invalidado</span>
+                                    <x-badge tone="danger">Invalidado</x-badge>
                                 @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Confirmado</span>
+                                    <x-badge tone="success">Confirmado</x-badge>
                                 @endif
                             </td>
                         </tr>

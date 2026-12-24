@@ -16,76 +16,22 @@ $completedRoutes = Route::where('status', 'completed')->where('updated_at', '>='
     <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
         <x-welcome-section welcome-message="Gestiona los recursos del negocio desde una sola plataforma. Aquí podrás ver un resumen de tu negocio, administrar productos, clientes y ventas." />
 
+        @php($seesBusiness = in_array(auth()->user()->role, ['admin', 'coordinator']))
+
         <!-- Quick Stats -->
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3 md:mb-6">
-            @if(auth()->user()->role == 'admin' || auth()->user()->role == 'coordinator')
-            <div class="bg-[var(--color-background)] rounded-xl border border-[var(--color-gray-200)] p-6 cursor-pointer" href="{{ route('customers.index') }}" wire:navigate>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Clientes Activos</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{$activeCustomers}}</p>
-                    </div>
-                    <div class="h-8 w-8 rounded-lg bg-[var(--color-primary)] bg-opacity-10 flex items-center justify-center">
-                        <flux:icon.user-group />
-                    </div>
-                </div>
-            </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @if ($seesBusiness)
+                <x-stat-card label="Clientes activos" :value="$activeCustomers" icon="user-group" tone="info" :href="route('customers.index')" />
             @endif
-            
-            <div class="bg-[var(--color-background)] rounded-xl border border-[var(--color-gray-200)] p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Cámaras disponibles</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{ Camera::count() }}</p>
-                    </div>
-                    <div class="h-8 w-8 rounded-lg bg-[var(--color-primary)] bg-opacity-10 flex items-center justify-center">
-                        <flux:icon.home-modern />
-                    </div>
-                </div>
-            </div>
-        
-            <div class="bg-[var(--color-background)] rounded-xl border border-[var(--color-gray-200)] p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        @if (auth()->user()->role == 'admin' || auth()->user()->role == 'coordinator')
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Ganancias brutas del mes</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{ $monthlyGrossRevenue }}</p>
-                        @else
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Ganancias brutas de rutas</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{ auth()->user()->sales()->whereMonth('created_at', now()->month)->sum('paid_amount') }}</p>
-                        @endif
-                    </div>
-                    <div class="h-8 w-8 rounded-lg bg-[var(--color-primary)] bg-opacity-10 flex items-center justify-center">
-                        <flux:icon.currency-dollar />
-                    </div>
-                </div>
-            </div>
-        </div>
 
-        <div class="grid auto-rows-min gap-4 md:grid-cols-2 md:mb-6">
-            <div class="bg-[var(--color-background)] rounded-xl border border-[var(--color-gray-200)] p-6 cursor-pointer" href="{{ route('routes.index') }}" wire:navigate>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Rutas activas</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{$activeRoutes}}</p>
-                    </div>
-                    <div class="h-8 w-8 rounded-lg bg-[var(--color-primary)] bg-opacity-10 flex items-center justify-center">
-                        <flux:icon.truck />
-                    </div>
-                </div>
-            </div>
+            <x-stat-card label="Cámaras disponibles" :value="Camera::count()" icon="home-modern" tone="neutral" />
 
-            <div class="bg-[var(--color-background)] rounded-xl border border-[var(--color-gray-200)] p-6 cursor-pointer" href="{{ route('routes.history') }}" wire:navigate>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-[var(--color-gray-600)]">Rutas completadas esta semana</p>
-                        <p class="text-2xl font-bold text-[var(--color-text)]">{{ $completedRoutes }}</p>
-                    </div>
-                    <div class="h-8 w-8 rounded-lg bg-[var(--color-primary)] bg-opacity-10 flex items-center justify-center">
-                        <flux:icon.globe-americas />
-                    </div>
-                </div>
-            </div>
+            <x-stat-card :label="$seesBusiness ? 'Ganancias brutas del mes' : 'Ganancias brutas de rutas'"
+                :value="'$' . number_format($seesBusiness ? $monthlyGrossRevenue : auth()->user()->sales()->whereMonth('created_at', now()->month)->sum('paid_amount'), 2)"
+                icon="currency-dollar" tone="success" />
+
+            <x-stat-card label="Rutas activas" :value="$activeRoutes" icon="truck" tone="primary" :href="route('routes.index')" />
+            <x-stat-card label="Rutas completadas esta semana" :value="$completedRoutes" icon="check-circle" tone="neutral" :href="route('routes.history')" />
         </div>
     </div>
 </x-layouts.app>
