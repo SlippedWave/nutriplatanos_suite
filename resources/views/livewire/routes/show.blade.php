@@ -37,22 +37,22 @@ new class extends Component {
 <section class="w-full">
     <livewire:alerts.message-banner wire:key="message-banner-routes" banner-id="routes" />
     <x-layouts.routes.layout :heading="$selectedRoute->title ?? 'Detalles de la Ruta'" :subheading="'Información detallada de la ruta creada el ' . $selectedRoute->created_at->format('d/m/Y')">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 class="text-xl font-semibold text-gray-900">Detalles de la Ruta</h2>
             @if($selectedRoute->isActive())
             <div>
                 <flux:button.group>
-                    <flux:button variant="primary" 
-                        class="bg-secondary-400! hover:bg-secondary-300!"
+                    <flux:button variant="primary"
+                        class="btn-secondary"
                         icon="pencil"
                         wire:click="$dispatch('open-update-route-modal', { id: {{ $selectedRoute->id }} })">
                         <span class="hidden sm:inline">Editar ruta</span>
                         <span class="sm:hidden">Editar</span>
                     </flux:button>
-                    <flux:button 
+                    <flux:button
                         variant="primary"
                         icon="folder"
-                        class="hover:bg-primary-200!" 
+
                         wire:click="$dispatch('open-close-route-modal', { id: {{ $selectedRoute->id }} })">
                         <span class="hidden sm:inline">Cerrar ruta</span>
                         <span class="sm:hidden">Cerrar</span>
@@ -61,38 +61,20 @@ new class extends Component {
             </div>
             @endif
         </div>
-        
-        <div class="mt-2 w-full max-w-full overflow-hidden">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <p class="text-sm font-medium text-gray-500">Nombre:</p>
-                    <p class="mt-1 text-sm text-gray-900">{{ $selectedRoute->title ?? 'Ruta creada en ' . $selectedRoute->created_at->format('d/m/Y') }}</p>
-                </div>
-                
-                <div>
-                    <p class="text-sm font-medium text-gray-500">Inició:</p>
-                    <p class="mt-1 text-sm text-gray-900">{{ $selectedRoute->created_at->format('d/m/Y H:i') }}</p>
-                </div>
 
+        <x-card class="mt-2">
+            <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <x-detail-item label="Nombre">{{ $selectedRoute->title ?? 'Ruta creada en ' . $selectedRoute->created_at->format('d/m/Y') }}</x-detail-item>
+                <x-detail-item label="Inició">{{ $selectedRoute->created_at->format('d/m/Y H:i') }}</x-detail-item>
                 @if($selectedRoute->status)
-                <div>
-                    <p class="text-sm font-medium text-gray-500">Estado:</p>
-                    <p class="mt-1 text-sm text-gray-900">
-                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ml-2 bg-{{ $selectedRoute->getStatusColorAttribute() }}-100 text-{{ $selectedRoute->getStatusColorAttribute() }}-800">
-                            {{ $selectedRoute->getStatusLabelAttribute() }}
-                        </span>
-                    </p>
-                </div>
+                    <x-detail-item label="Estado"><x-route-status :status="$selectedRoute->status" /></x-detail-item>
                 @endif
-
                 @if($selectedRoute->carrier)
-                <div>
-                    <p class="text-sm font-medium text-gray-500">Transportista:</p>
-                    <p class="mt-1 text-sm text-gray-900">{{ $selectedRoute->carrier->name }}</p>
-                </div>
+                    <x-detail-item label="Transportista">{{ $selectedRoute->carrier->name }}</x-detail-item>
                 @endif
-            </div>
-        </div>
+            </dl>
+        </x-card>
+
 
         @livewire('notes.notes-displayer', ['notable_type' => Route::class, 'notable_id' => $selectedRoute->id], key('notes-displayer'))
 
@@ -129,41 +111,17 @@ new class extends Component {
             @endphp
 
             {{-- Summary card --}}
-            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
-                <div class="bg-blue-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-blue-500 font-medium uppercase tracking-wide">Tomadas de cámaras</p>
-                    <p class="text-2xl font-bold text-blue-700 mt-1">{{ $boxSummary['taken_from_cameras'] }}</p>
-                </div>
-                <div class="bg-green-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-green-500 font-medium uppercase tracking-wide">Entregadas a clientes</p>
-                    <p class="text-2xl font-bold text-green-700 mt-1">{{ $boxSummary['delivered_to_customers'] }}</p>
-                </div>
-                <div class="bg-yellow-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-yellow-600 font-medium uppercase tracking-wide">Recibidas de clientes</p>
-                    <p class="text-2xl font-bold text-yellow-700 mt-1">{{ $boxSummary['returned_by_customers'] }}</p>
-                </div>
-                <div class="bg-purple-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-purple-500 font-medium uppercase tracking-wide">Devueltas a cámaras</p>
-                    <p class="text-2xl font-bold text-purple-700 mt-1">{{ $boxSummary['returned_to_cameras'] }}</p>
-                </div>
-                <div class="bg-orange-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-orange-500 font-medium uppercase tracking-wide">Enviadas a rutas</p>
-                    <p class="text-2xl font-bold text-orange-700 mt-1">{{ $boxSummary['sent_to_routes'] }}</p>
-                </div>
-                <div class="bg-teal-50 rounded-lg p-3 text-center">
-                    <p class="text-xs text-teal-500 font-medium uppercase tracking-wide">Recibidas de rutas</p>
-                    <p class="text-2xl font-bold text-teal-700 mt-1">{{ $boxSummary['received_from_routes'] }}</p>
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <x-stat-card label="Tomadas de cámaras" :value="$boxSummary['taken_from_cameras']" icon="arrow-up-tray" tone="info" />
+                <x-stat-card label="Entregadas a clientes" :value="$boxSummary['delivered_to_customers']" icon="truck" tone="success" />
+                <x-stat-card label="Recibidas de clientes" :value="$boxSummary['returned_by_customers']" icon="arrow-uturn-left" tone="warning" />
+                <x-stat-card label="Devueltas a cámaras" :value="$boxSummary['returned_to_cameras']" icon="home-modern" tone="neutral" />
+                <x-stat-card label="Enviadas a rutas" :value="$boxSummary['sent_to_routes']" icon="arrow-right" tone="info" />
+                <x-stat-card label="Recibidas de rutas" :value="$boxSummary['received_from_routes']" icon="arrow-left" tone="neutral" />
                 {{-- Boxes with product: what the carrier still has available to deliver. --}}
-                <div class="bg-gray-800 rounded-lg p-3 text-center">
-                    <p class="text-xs text-gray-300 font-medium uppercase tracking-wide">Con producto en camión</p>
-                    <p class="text-2xl font-bold text-white mt-1">{{ $boxSummary['net_full_on_truck'] }}</p>
-                </div>
+                <x-stat-card label="Con producto en camión" :value="$boxSummary['net_full_on_truck']" icon="archive-box" tone="primary" />
                 {{-- Empties hold no product but remain the carrier's responsibility. --}}
-                <div class="bg-gray-100 rounded-lg p-3 text-center">
-                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Vacías en camión</p>
-                    <p class="text-2xl font-bold text-gray-700 mt-1">{{ $boxSummary['net_empty_on_truck'] }}</p>
-                </div>
+                <x-stat-card label="Vacías en camión" :value="$boxSummary['net_empty_on_truck']" icon="cube-transparent" tone="neutral" />
             </div>
 
             {{-- Movements history --}}
@@ -172,7 +130,7 @@ new class extends Component {
             @endphp
 
             @if($movements->isNotEmpty())
-                <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+                <div class="surface overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
@@ -190,21 +148,11 @@ new class extends Component {
                                 @foreach($movements as $movement)
                                     @php
                                         $superseded = $movement->trashed();
-                                        $typeColors = [
-                                            'warehouse_to_route'  => 'blue',
-                                            'route_to_warehouse'  => 'purple',
-                                            'route_to_route'      => 'yellow',
-                                            'truck_inventory'     => 'gray',
-                                        ];
-                                        $color = $typeColors[$movement->movement_type] ?? 'gray';
-                                        $typeLabel = \App\Models\BoxMovement::MOVEMENT_TYPES[$movement->movement_type] ?? $movement->movement_type;
                                         $contentLabel = \App\Models\BoxMovement::BOX_CONTENT_STATUSES[$movement->box_content_status] ?? $movement->box_content_status;
                                     @endphp
                                     <tr class="{{ $superseded ? 'opacity-40' : 'hover:bg-gray-50' }}">
                                         <td class="px-4 py-3 text-sm">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-{{ $color }}-100 text-{{ $color }}-800">
-                                                {{ $typeLabel }}
-                                            </span>
+                                            <x-movement-type :type="$movement->movement_type" />
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-700">
                                             {{ $movement->camera?->name ?? '—' }}
@@ -236,13 +184,9 @@ new class extends Component {
                                         </td>
                                         <td class="px-4 py-3 text-sm">
                                             @if($superseded)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
-                                                    Invalidado
-                                                </span>
+                                                <x-badge tone="danger">Invalidado</x-badge>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                                                    Confirmado
-                                                </span>
+                                                <x-badge tone="success">Confirmado</x-badge>
                                             @endif
                                         </td>
                                     </tr>

@@ -22,54 +22,32 @@ new class extends Component {
 
 <section class="w-full">
     <x-welcome-section welcome-message="Mostrando información de {{$customer->name}}" />
-    <div class="mt-2 w-full max-w-full overflow-hidden">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-                <p class="text-sm font-medium text-gray-500">Nombre:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->name }}</p>
-            </div>
-            
+    <x-card class="mt-2">
+        <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <x-detail-item label="Nombre">{{ $customer->name }}</x-detail-item>
             @if($customer->email)
-            <div>
-                <p class="text-sm font-medium text-gray-500">Correo Electrónico:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->email }}</p>
-            </div>
+                <x-detail-item label="Correo electrónico">{{ $customer->email }}</x-detail-item>
             @endif
-            
             @if($customer->phone)
-            <div>
-                <p class="text-sm font-medium text-gray-500">Teléfono:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->phone }}</p>
-            </div>
+                <x-detail-item label="Teléfono">{{ $customer->phone }}</x-detail-item>
             @endif
-            
             @if($customer->address)
-            <div>
-                <p class="text-sm font-medium text-gray-500">Dirección:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->address }}</p>
-            </div>
+                <x-detail-item label="Dirección">{{ $customer->address }}</x-detail-item>
             @endif
-            
-            <div>
-                <p class="text-sm font-medium text-gray-500">Cliente desde:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->created_at->format('d/m/Y') }}</p>
-            </div>
+            <x-detail-item label="Cliente desde">{{ $customer->created_at->format('d/m/Y') }}</x-detail-item>
+            <x-detail-item label="Saldo de cajas">
+                {{ $customer->getBoxBalance() }}
+                <button
+                    type="button"
+                    wire:click="$dispatch('open-box-balance-adjustment-modal', { customerId: {{ $customer->id }} })"
+                    class="ml-2 text-primary-700 hover:underline"
+                >
+                    {{ __('Ajuste manual') }}
+                </button>
+            </x-detail-item>
+        </dl>
+    </x-card>
 
-            <div>
-                <p class="text-sm font-medium text-gray-500">Saldo de Cajas:</p>
-                <p class="mt-1 text-sm text-gray-900">{{ $customer->getBoxBalance() }}</p>
-                <div class="mt-2">
-                    <button
-                        type="button"
-                        wire:click="$dispatch('open-box-balance-adjustment-modal', { customerId: {{ $customer->id }} })"
-                        class="text-sm text-blue-600 hover:underline"
-                    >
-                        {{ __('Ajuste manual') }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
 
 
     @livewire('notes.notes-displayer', ['notable_type' => Customer::class, 'notable_id' => $customer->id], key('notes-displayer'))

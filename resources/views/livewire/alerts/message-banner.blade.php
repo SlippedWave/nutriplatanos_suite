@@ -21,10 +21,10 @@
     x-transition:leave-end="opacity-0"
     @class([
         'px-4 py-3 rounded-lg border flex justify-between items-center gap-3',
-        'bg-green-50 border-green-200 text-green-700' => $type === 'success',
-        'bg-yellow-50 border-yellow-200 text-yellow-700' => in_array($type, ['validation-exception', 'exception']),
-        'bg-blue-50 border-blue-200 text-blue-700' => $type === 'info',
-        'bg-red-50 border-red-200 text-red-700' => !in_array($type, ['success', 'validation-exception', 'exception', 'info']),
+        'bg-success-50 border-success-200 text-success-700' => $type === 'success',
+        'bg-warning-50 border-warning-200 text-warning-700' => in_array($type, ['validation-exception', 'exception']),
+        'bg-info-50 border-info-200 text-info-700' => $type === 'info',
+        'bg-danger-50 border-danger-200 text-danger-700' => !in_array($type, ['success', 'validation-exception', 'exception', 'info']),
     ])
 >
     <div>{{ $text }}</div>

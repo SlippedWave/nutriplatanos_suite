@@ -7,12 +7,12 @@
     </div>
 
     @foreach ($saleProducts as $index => $product)
-        <div class="bg-gray-50 p-4 rounded-lg mb-4" wire:key="product-{{ $index }}">
+        <div class="surface-muted p-4 mb-4" wire:key="product-{{ $index }}">
             <div class="flex items-start justify-between mb-3">
                 <span class="text-sm font-medium text-gray-700">Producto {{ $index + 1 }}</span>
                 @if (count($saleProducts) > 1)
                     <flux:button type="button" wire:click="removeProduct({{ $index }})" size="sm"
-                        variant="ghost" icon="x-mark" class="text-red-600 hover:text-red-700" />
+                        variant="ghost" icon="x-mark" class="text-danger-600 hover:text-danger-700" />
                 @endif
             </div>
 
@@ -68,10 +68,10 @@
         });
     @endphp
     @if ($total > 0)
-        <div class="bg-blue-50 p-4 rounded-lg">
+        <div class="surface-total p-4">
             <div class="flex justify-between items-center">
-                <span class="text-lg font-medium text-blue-900">Total:</span>
-                <span class="text-xl font-bold text-blue-900">${{ number_format($total, 2) }}</span>
+                <span class="text-lg font-medium text-gray-900">Total:</span>
+                <span class="text-xl font-bold text-gray-900">${{ number_format($total, 2) }}</span>
             </div>
         </div>
     @endif

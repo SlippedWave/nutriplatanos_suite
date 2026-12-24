@@ -1,7 +1,7 @@
-<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg">{{ __('Detalles de la Ruta') }}</flux:heading>
-    </div> 
+    </div>
 
     @if($selectedRoute)
         <div class="space-y-6">
@@ -25,10 +25,8 @@
                     <p><strong>{{ __('Fecha:') }}</strong> {{ $selectedRoute->created_at->format('d/m/Y H:i') }}</p>
                     <p><strong>{{ __('Transportista:') }}</strong> {{ $selectedRoute->carrier_name ?? 'No asignado' }}</p>
                     <p>
-                        <strong>{{ __('Estado:') }}</strong> 
-                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ml-2 bg-{{$selectedRoute->getStatusColorAttribute()}}-100 text-{{$selectedRoute->getStatusColorAttribute()}}-800">
-                            {{ $selectedRoute->status_label }}
-                        </span>
+                        <strong>{{ __('Estado:') }}</strong>
+                        <x-route-status :status="$selectedRoute->status" />
                     </p>
                     @if($selectedRoute->closed_at)
                         <p><strong>{{ __('Cerrada:') }}</strong> {{ $selectedRoute->closed_at->format('d/m/Y H:i') }}</p>

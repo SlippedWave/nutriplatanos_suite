@@ -4,22 +4,22 @@
     <livewire:alerts.message-banner wire:key="message-banner-sales" banner-id="sales" />
 
     <div class="flex flex-col gap-4">
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
+        <div class="surface p-3 sm:p-4">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex-1">
                     <flux:input wire:model.live.debounce.300ms="search" placeholder="Buscar ventas..." type="search"
                         class="w-full" />
                 </div>
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <flux:button variant="primary" wire:click="toggleIncludeDeleted"
-                        class="{{ $includeDeleted ? 'bg-gray-100! text-gray-900!' : 'bg-background! text-gray-500! hover:bg-gray-50!' }}"
+                    <flux:button :variant="$includeDeleted ? 'filled' : 'outline'" wire:click="toggleIncludeDeleted"
+                        :aria-pressed="$includeDeleted ? 'true' : 'false'"
                         aria-label="{{ $includeDeleted ? __('Ocultar ventas eliminadas') : __('Incluir ventas eliminadas') }}"
                         size="sm">
                         <span class="hidden sm:inline">{{ $includeDeleted ? __('Ocultar eliminadas') : __('Incluir eliminadas') }}</span>
                         <span class="sm:hidden">{{ $includeDeleted ? __('Ocultar') : __('Eliminadas') }}</span>
                     </flux:button>
 
-                    <flux:select wire:model.live="dateFilter" class="flex-1 xs:min-w-[140px]">
+                    <flux:select wire:model.live="dateFilter" class="flex-1 min-w-40">
                         <option value="all">Todas las fechas</option>
                         <option value="today">Hoy</option>
                         <option value="week">Esta semana</option>
@@ -35,14 +35,14 @@
 
                     @if ($contextCustomerId === null && $canCreateNewSale)
                         <flux:button variant="primary" wire:click="togglePendingAndPartialSales"
-                            class="bg-secondary-400! hover:bg-secondary-300!" size="sm">
+                            class="btn-secondary" size="sm">
                             <span class="hidden sm:inline">{{ $showPendingAndPartialSales ? __('Ocultar') : __('Mostrar') }} ventas pendientes y parciales</span>
                             <span class="sm:hidden">{{ $showPendingAndPartialSales ? __('Ocultar') : __('Mostrar') }} Pendientes/Parciales</span>
                         </flux:button>
                     @endif
 
                     @if ($canCreateNewSale)
-                        <flux:button variant="primary" icon="plus" wire:click="openCreateModal" class="w-full xs:w-auto">
+                        <flux:button variant="primary" icon="plus" wire:click="openCreateModal" class="w-full sm:w-auto">
                             <span class="hidden sm:inline">{{ __('Nueva Venta') }}</span>
                             <span class="sm:hidden">{{ __('Nueva') }}</span>
                         </flux:button>
@@ -54,13 +54,13 @@
 
     <!-- Date Range Indicator -->
     @if ($dateFilter !== 'all' && $startDate && $endDate)
-        <div class="bg-blue-50 border border-blue-200 rounded-md p-3">
+        <div class="rounded-xl bg-info-50 p-3 ring-1 ring-inset ring-info-200">
             <div class="flex items-center">
                 <div class="flex-shrink-0">
-                    <flux:icon.calendar class="w-5 h-5 text-blue-400" />
+                    <flux:icon.calendar class="w-5 h-5 text-info-400" />
                 </div>
                 <div class="ml-3">
-                    <p class="text-sm text-blue-700">
+                    <p class="text-sm text-info-700">
                         <span class="font-medium">Filtro activo:</span>
                         @if ($dateFilter === 'today')
                             Ventas de hoy ({{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }})
@@ -74,7 +74,7 @@
                 </div>
                 <div class="ml-auto">
                     <button wire:click="$set('dateFilter', 'all')"
-                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                        class="text-info-600 hover:text-info-800 text-sm font-medium">
                         Limpiar filtro
                     </button>
                 </div>
@@ -83,13 +83,13 @@
     @endif
 
     <!-- Table -->
-    <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
                         <th wire:click="sortBy('created_at')"
-                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
                             <div class="flex items-center justify-center">
                                 <span>Fecha</span>
                                 @if ($sortField === 'created_at')
@@ -100,7 +100,7 @@
                         </th>
 
                         <th wire:click="sortBy('customer_id')"
-                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
                             <div class="flex items-center justify-center">
                                 <span>Cliente</span>
                                 @if ($sortField === 'customer_id')
@@ -110,24 +110,24 @@
                             </div>
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Productos
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Total
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Devolución
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Estado
                         </th>
 
                         <th wire:click="sortBy('user_id')"
-                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
                             <div class="flex items-center justify-center">
                                 <span>Vendedor</span>
                                 @if ($sortField === 'user_id')
@@ -137,7 +137,7 @@
                             </div>
                         </th>
 
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Acciones
                         </th>
                     </tr>
@@ -145,14 +145,14 @@
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($sales as $sale)
                         <tr class="hover:bg-gray-50 {{ $sale->trashed() ? 'opacity-60' : '' }}">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                                 {{ $sale->created_at->format('d/m/Y H:i') }}
                                 @if ($sale->trashed())
-                                    <div class="text-xs text-red-500 mt-1">Eliminada</div>
+                                    <div class="text-xs text-danger-500 mt-1">Eliminada</div>
                                 @endif
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
                                 <div class="text-sm font-medium text-gray-900">
                                     {{ $sale->customer->name ?? 'Cliente eliminado' }}
                                 </div>
@@ -163,7 +163,7 @@
                                 @endif
                             </td>
 
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
                                 <div class="text-sm text-gray-900">
                                     {{ $sale->productList->count() }} producto(s)
                                 </div>
@@ -172,49 +172,29 @@
                                 </div>
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center">
                                 ${{ number_format($sale->productList->sum('total_price'), 2) }}
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
                                 @if ($sale->refund)
-                                    <span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800">
-                                        <flux:icon.arrow-uturn-left class="w-3 h-3" />
-                                        ${{ number_format($sale->refund->refunded_amount, 2) }}
-                                    </span>
+                                    <x-badge tone="refund"><flux:icon.arrow-uturn-left class="w-3 h-3" />
+                                        ${{ number_format($sale->refund->refunded_amount, 2) }}</x-badge>
                                 @else
                                     <span class="text-xs text-gray-400">—</span>
                                 @endif
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
-                                @php
-                                    $statusColors = [
-                                        'pending' => 'bg-yellow-100 text-yellow-800',
-                                        'paid' => 'bg-green-100 text-green-800',
-                                        'partial' => 'bg-blue-100 text-blue-800',
-                                        'cancelled' => 'bg-red-100 text-red-800',
-                                    ];
-                                    $statusLabels = [
-                                        'pending' => 'Pendiente',
-                                        'paid' => 'Pagado',
-                                        'partial' => 'Parcial',
-                                        'cancelled' => 'Cancelado',
-                                    ];
-                                @endphp
-                                <span
-                                    class="inline-flex px-2 py-1 text-xs font-semibold rounded-full 
-                                {{ $statusColors[$sale->payment_status] ?? 'bg-gray-100 text-gray-800' }}">
-                                    {{ $statusLabels[$sale->payment_status] ?? $sale->payment_status }}
-                                </span>
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                <x-payment-status :status="$sale->payment_status" />
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                                 {{ $sale->user->name ?? 'Usuario eliminado' }}
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
-                                <div class="flex items-center justify-center space-x-2">
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                <div class="flex items-center justify-center">
                                     <flux:button size="sm" variant="ghost"
                                         wire:click="$dispatch('open-view-sale-modal', { saleId: {{ $sale->id }} })" icon="eye"
                                         aria-label="Ver venta" />
@@ -225,7 +205,7 @@
                                             <flux:button size="sm" variant="ghost"
                                                 wire:click="$dispatch('open-add-payment-modal', { saleId: {{ $sale->id }} })"
                                                 icon="credit-card" aria-label="Agregar pago"
-                                                class="text-green-600 hover:text-green-700" />
+                                                class="text-success-600 hover:text-success-700" />
                                         @endif
 
                                         <!-- Payment History (for all sales with payments) -->
@@ -233,7 +213,7 @@
                                             <flux:button size="sm" variant="ghost"
                                                 wire:click="$dispatch('open-payment-history-modal', { saleId: {{ $sale->id }} })"
                                                 icon="clock" aria-label="Historial de pagos"
-                                                class="text-blue-600 hover:text-blue-700" />
+                                                class="text-info-600 hover:text-info-700" />
                                         @endif
 
                                         @if (!$sale->refund && Auth::user()->can('refund', $sale))
@@ -258,7 +238,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
+                            <td colspan="7" class="px-4 py-4 text-center text-sm text-gray-500">
                                 @if ($search)
                                     No se encontraron ventas que coincidan con "{{ $search }}".
                                 @else
@@ -287,19 +267,19 @@
         </div>
 
         @if ($search)
-            <button wire:click="$set('search', '')" class="text-primary-600 hover:text-primary-700">
+            <button wire:click="$set('search', '')" class="font-medium text-primary-700 hover:text-primary-800">
                 Limpiar búsqueda
             </button>
         @endif
     </div>
 
     <!-- Total Summary -->
-    <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg">
+    <div class="surface-total p-4">
         <div class="flex justify-between items-center">
-            <span class="text-sm font-medium text-blue-900">
+            <span class="text-sm font-medium text-gray-900">
                 Total de ventas:
             </span>
-            <span class="text-lg font-bold text-blue-900">
+            <span class="text-lg font-bold text-gray-900">
                 ${{ number_format($totalAmount, 2) }}
             </span>
         </div>

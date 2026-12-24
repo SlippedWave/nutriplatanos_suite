@@ -27,7 +27,7 @@
             <div class="flex-1 self-stretch max-md:pt-6 min-w-0 max-w-full">
                 <div class="flex items-center justify-between">
                     <div class="min-w-0 flex-1">
-                        <flux:heading>{{ $heading ?? '' }}</flux:heading>
+                        <flux:heading size="xl" level="1" class="font-semibold! tracking-tight">{{ $heading ?? '' }}</flux:heading>
                         <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
                     </div>
 
@@ -59,7 +59,7 @@
     <div class="flex-1 self-stretch min-w-0 max-w-full">
         <div class="flex items-center justify-between">
             <div class="min-w-0 flex-1">
-                <flux:heading>{{ $heading ?? '' }}</flux:heading>
+                <flux:heading size="xl" level="1" class="font-semibold! tracking-tight">{{ $heading ?? '' }}</flux:heading>
                 <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
             </div>
         </div>

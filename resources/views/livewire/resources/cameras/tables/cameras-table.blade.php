@@ -1,5 +1,5 @@
 <div>
-    <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4 mb-4">
+    <div class="surface p-3 sm:p-4 mb-4">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex-1"></div>
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -9,7 +9,7 @@
                     <option value="10">10</option>
                 </flux:select>
                 <flux:button variant="primary" icon="plus" wire:click="$dispatch('open-create-camera-modal')"
-                    class="w-full xs:w-auto">
+                    class="w-full sm:w-auto">
                     <span class="hidden sm:inline">{{ __('Nueva Cámara') }}</span>
                     <span class="sm:hidden">{{ __('Nueva') }}</span>
                 </flux:button>
@@ -18,7 +18,7 @@
     </div>
 
 
-    <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">

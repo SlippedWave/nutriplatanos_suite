@@ -1,12 +1,12 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-4">
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
+        <div class="surface p-3 sm:p-4">
             <!-- Reworked header like customers-table -->
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <!-- Search -->
                 <div class="flex-1">
-                    <flux:input 
-                        wire:model.live.debounce.300ms="search" 
+                    <flux:input
+                        wire:model.live.debounce.300ms="search"
                         placeholder="Buscar rutas..."
                         type="search"
                     >
@@ -15,10 +15,10 @@
 
                 <!-- Actions -->
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <flux:button 
-                        variant="primary"
+                    <flux:button
+                        :variant="$includeDeleted ? 'filled' : 'outline'"
                         wire:click="toggleIncludeDeleted"
-                        class="{{ $includeDeleted ? 'bg-gray-100! text-gray-900!' : 'bg-background! text-gray-500! hover:bg-gray-50!' }}"
+                        :aria-pressed="$includeDeleted ? 'true' : 'false'"
                         aria-label="{{ $includeDeleted ? __('Ocultar rutas eliminadas') : __('Incluir rutas eliminadas') }}"
                     >
                         {{ $includeDeleted ? __('Ocultar eliminadas') : __('Incluir eliminadas') }}
@@ -62,7 +62,7 @@
     </div>
 
     <!-- Table -->
-    <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -113,23 +113,7 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-center">
-                                @php
-                                    $statusColors = [
-                                        'active' => 'success',
-                                        'closed' => 'gray',
-                                        'cancelled' => 'danger'
-                                    ];
-                                    $statusLabels = [
-                                        'active' => 'Activa',
-                                        'closed' => 'Cerrada',
-                                        'cancelled' => 'Cancelada'
-                                    ];
-                                    $color = $statusColors[$route->status] ?? 'gray';
-                                    $label = $statusLabels[$route->status] ?? $route->status;
-                                @endphp
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-{{ $color }}-100 text-{{ $color }}-800">
-                                    {{ $label }}
-                                </span>
+                                <x-route-status :status="$route->status" />
                             </td>
                             @if(in_array(auth()->user()->role, ['admin', 'coordinator']))
                             <td class="px-6 py-4 text-center">
@@ -150,37 +134,35 @@
                             </td>
                             <td class="px-6 py-4 text-center">
                                 <div class="flex items-center gap-2 justify-center">
-                                    <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                    <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="eye"
                                             wire:click="$dispatch('open-view-route-modal', { id: {{ $route->id }} })"
                                         />
-                                        
+
                                         @if($route->status === 'active')
-                                            <flux:button 
-                                                variant="ghost" 
-                                                size="sm" 
+                                            <flux:button
+                                                variant="ghost"
+                                                size="sm"
                                                 icon="pencil"
                                                 wire:click="$dispatch('open-update-route-modal', { id: {{ $route->id }} })"
                                             />
-                                            <flux:button 
-                                                variant="ghost" 
-                                                size="sm" 
+                                            <flux:button
+                                                variant="ghost"
+                                                size="sm"
                                                 icon="stop"
                                                 class="text-warning-600 hover:text-warning-700 hover:bg-warning-50"
                                                 wire:click="$dispatch('open-close-route-modal', { id: {{ $route->id }} })"
                                             />
                                         @endif
-                                        
+
                                         @if ($route->trashed())
-                                        <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-danger-100 text-danger-800">
-                                            Eliminada
-                                        </span>
+                                        <x-badge tone="danger">Eliminada</x-badge>
                                         @else
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="trash"
                                             class="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
                                             wire:click="$dispatch('open-delete-route-modal', { id: {{ $route->id }} })"
@@ -227,12 +209,12 @@
     <!-- Results Info -->
     <div class="flex items-center justify-between text-sm text-gray-500">
         <div>
-            Mostrando {{ $routes->firstItem() ?? 0 }} - {{ $routes->lastItem() ?? 0 }} 
+            Mostrando {{ $routes->firstItem() ?? 0 }} - {{ $routes->lastItem() ?? 0 }}
             de {{ $routes->total() }} rutas
         </div>
-        
+
         @if($search)
-            <button wire:click="$set('search', '')" class="text-primary-600 hover:text-primary-700">
+            <button wire:click="$set('search', '')" class="font-medium text-primary-700 hover:text-primary-800">
                 Limpiar búsqueda
             </button>
         @endif

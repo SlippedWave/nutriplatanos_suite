@@ -1,7 +1,7 @@
 @props(['message' => null])
 
 @if ($message)
-    <div role="alert" {{ $attributes->class('bg-red-50 border border-red-200 text-red-700 text-sm rounded-md p-3') }}>
+    <div role="alert" {{ $attributes->class('rounded-xl bg-danger-50 text-danger-700 text-sm ring-1 ring-inset ring-danger-200 p-3') }}>
         {{ $message }}
     </div>
 @endif

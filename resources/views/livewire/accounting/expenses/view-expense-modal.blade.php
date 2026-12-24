@@ -1,11 +1,11 @@
-<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
        <flux:heading size="lg" class="text-base sm:text-lg">{{ __('Detalles de la Venta') }}</flux:heading>
     </div>
 
     @if($selectedExpense)
        <div class="space-y-4 sm:space-y-6">
-          <div class="bg-gray-50 rounded-lg p-3 sm:p-4">
+          <div class="surface-muted p-3 sm:p-4">
              <h4 class="font-medium text-gray-900 text-sm sm:text-base">{{ __('Detalles del Gasto') }}</h4>
              <div class="mt-2 flex items-center gap-2 sm:gap-3">
                 <span class="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-900 font-medium text-xs sm:text-sm">

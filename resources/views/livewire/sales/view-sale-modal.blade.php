@@ -1,5 +1,5 @@
 <flux:modal wire:model="showViewModal"
-    class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+    class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-xl md:max-w-2xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg">{{ __('Detalles de la Venta') }}</flux:heading>
     </div>
@@ -7,7 +7,7 @@
     @if ($selectedSale)
         <div class="space-y-6">
             <!-- Sale Information -->
-            <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="surface-muted p-4">
                 <h3 class="text-lg font-medium text-gray-900 mb-4">Información General</h3>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -36,25 +36,8 @@
 
                     <div>
                         <span class="text-sm font-medium text-gray-500">Estado de Pago:</span>
-                        @php
-                            $statusColors = [
-                                'pending' => 'bg-yellow-100 text-yellow-800',
-                                'paid' => 'bg-green-100 text-green-800',
-                                'partial' => 'bg-blue-100 text-blue-800',
-                                'cancelled' => 'bg-red-100 text-red-800',
-                            ];
-                            $statusLabels = [
-                                'pending' => 'Pendiente',
-                                'paid' => 'Pagado',
-                                'partial' => 'Parcial',
-                                'cancelled' => 'Cancelado',
-                            ];
-                        @endphp
                         <div class="mt-1">
-                            <span
-                                class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {{ $statusColors[$selectedSale->payment_status] ?? 'bg-gray-100 text-gray-800' }}">
-                                {{ $statusLabels[$selectedSale->payment_status] ?? $selectedSale->payment_status }}
-                            </span>
+                            <x-payment-status :status="$selectedSale->payment_status" />
                         </div>
                     </div>
 
@@ -69,10 +52,7 @@
                         <div>
                             <span class="text-sm font-medium text-gray-500">Estado:</span>
                             <div class="mt-1">
-                                <span
-                                    class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
-                                    Eliminada
-                                </span>
+                                <x-badge tone="danger">Eliminada</x-badge>
                             </div>
                         </div>
                     @endif
@@ -84,24 +64,24 @@
                 <h3 class="text-lg font-medium text-gray-900 mb-4">Productos</h3>
 
                 @if ($selectedSale->productList && $selectedSale->productList->count() > 0)
-                    <div class="overflow-auto shadow ring-1 ring-gray-300 ring-opacity-5 md:rounded-lg">
+                    <div class="surface overflow-auto">
                         <table class="min-w-full divide-y divide-gray-300">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Producto
                                     </th>
                                     <th
-                                        class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Cantidad
                                     </th>
                                     <th
-                                        class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Precio Unitario
                                     </th>
                                     <th
-                                        class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Subtotal
                                     </th>
                                 </tr>
@@ -109,7 +89,7 @@
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach ($selectedSale->productList as $detail)
                                     <tr>
-                                        <td class="px-6 py-4 whitespace-nowrap">
+                                        <td class="px-3 py-4 whitespace-nowrap">
                                             <div class="text-sm font-medium text-gray-900">
                                                 {{ $detail->product->name ?? 'Producto eliminado' }}
                                             </div>
@@ -119,14 +99,14 @@
                                                 </div>
                                             @endif
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
+                                        <td class="px-3 py-4 whitespace-nowrap text-center text-sm text-gray-900">
                                             {{ number_format($detail->quantity, 2) }}
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
+                                        <td class="px-3 py-4 whitespace-nowrap text-center text-sm text-gray-900">
                                             ${{ number_format($detail->price_per_unit, 2) }}
                                         </td>
                                         <td
-                                            class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium text-gray-900">
+                                            class="px-3 py-4 whitespace-nowrap text-center text-sm font-medium text-gray-900">
                                             ${{ number_format($detail->total_price, 2) }}
                                         </td>
                                     </tr>
@@ -134,10 +114,10 @@
                             </tbody>
                             <tfoot class="bg-gray-50">
                                 <tr>
-                                    <td colspan="3" class="px-6 py-3 text-right text-sm font-medium text-gray-900">
+                                    <td colspan="3" class="px-3 py-3 text-right text-sm font-medium text-gray-900">
                                         Total de la Venta:
                                     </td>
-                                    <td class="px-6 py-3 text-center text-sm font-bold text-gray-900">
+                                    <td class="px-3 py-3 text-center text-sm font-bold text-gray-900">
                                         ${{ number_format($selectedSale->productList->sum('total_price'), 2) }}
                                     </td>
                                 </tr>
@@ -154,25 +134,25 @@
             </div>
 
             <!-- Summary -->
-            <div class="bg-blue-50 p-4 rounded-lg">
+            <div class="surface-total p-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
                     <div>
-                        <div class="text-2xl font-bold text-blue-900">
+                        <div class="text-2xl font-bold text-gray-900">
                             {{ $selectedSale->productList->count() }}
                         </div>
-                        <div class="text-sm text-blue-700">Productos</div>
+                        <div class="text-sm text-gray-600">Productos</div>
                     </div>
                     <div>
-                        <div class="text-2xl font-bold text-blue-900">
+                        <div class="text-2xl font-bold text-gray-900">
                             {{ number_format($selectedSale->productList->sum('quantity'), 2) }}
                         </div>
-                        <div class="text-sm text-blue-700">Total Unidades</div>
+                        <div class="text-sm text-gray-600">Total Unidades</div>
                     </div>
                     <div>
-                        <div class="text-2xl font-bold text-blue-900">
+                        <div class="text-2xl font-bold text-gray-900">
                             ${{ number_format($selectedSale->productList->sum('total_price'), 2) }}
                         </div>
-                        <div class="text-sm text-blue-700">Total Venta</div>
+                        <div class="text-sm text-gray-600">Total Venta</div>
                     </div>
                 </div>
             </div>
@@ -190,7 +170,7 @@
                     <h3 class="text-lg font-medium text-gray-900 mb-4">Notas</h3>
                     <div class="space-y-3">
                         @foreach ($selectedSale->notes()->latest()->get() as $note)
-                            <div class="bg-gray-50 p-3 rounded-lg">
+                            <div class="surface-muted p-3">
                                 <div class="flex justify-between items-start">
                                     <p class="text-sm text-gray-900">{{ $note->content }}</p>
                                     <span class="text-xs text-gray-500 ml-2">

@@ -1,20 +1,20 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-4">
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 sm:p-4">
+        <div class="surface p-3 sm:p-4">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex-1">
-                    <flux:input 
-                        wire:model.live.debounce.300ms="search" 
+                    <flux:input
+                        wire:model.live.debounce.300ms="search"
                         placeholder="Buscar clientes..."
                         type="search"
                     >
                     </flux:input>
                 </div>
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <flux:button 
-                        variant="primary" 
+                    <flux:button
+                        :variant="$includeDeleted ? 'filled' : 'outline'"
                         wire:click="toggleIncludeDeleted"
-                        class="{{ $includeDeleted ? 'bg-gray-100! text-gray-900!' : 'bg-background! text-gray-500! hover:bg-gray-50!' }}" 
+                        :aria-pressed="$includeDeleted ? 'true' : 'false'"
                         aria-label="{{ $includeDeleted ? __('Ocultar clientes eliminados') : __('Incluir clientes eliminados') }}"
                     >
                         {{ $includeDeleted ? __('Ocultar eliminados') : __('Incluir eliminados') }}
@@ -36,15 +36,15 @@
     </div>
 
     <!-- Table -->
-    <div class="overflow-hidden bg-white shadow-sm ring-1 ring-gray-200 rounded-lg">
+    <div class="surface overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('name')" 
+                                <button
+                                    wire:click="sortBy('name')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Nombre
@@ -60,8 +60,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('email')" 
+                                <button
+                                    wire:click="sortBy('email')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Email
@@ -77,8 +77,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('phone')" 
+                                <button
+                                    wire:click="sortBy('phone')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Teléfono
@@ -94,8 +94,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('box_balance')" 
+                                <button
+                                    wire:click="sortBy('box_balance')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Cajas
@@ -111,8 +111,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('address')" 
+                                <button
+                                    wire:click="sortBy('address')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Dirección
@@ -128,8 +128,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('rfc')" 
+                                <button
+                                    wire:click="sortBy('rfc')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     RFC
@@ -152,8 +152,8 @@
                         </th>
                         <th class="px-6 py-3 text-center">
                             <div class="flex justify-center">
-                                <button 
-                                    wire:click="sortBy('created_at')" 
+                                <button
+                                    wire:click="sortBy('created_at')"
                                     class="flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
                                 >
                                     Fecha de Registro
@@ -183,7 +183,7 @@
                                 <div class="flex items-center justify-center">
                                     <div class="flex-shrink-0 h-8 w-8">
                                         <div class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center">
-                                            <span class="text-primary-600 font-medium text-sm">
+                                            <span class="text-primary-800 font-medium text-sm">
                                                 {{ strtoupper(substr($customer->name, 0, 1)) }}
                                             </span>
                                         </div>
@@ -212,13 +212,9 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-center">
                                 @if($customer->active)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-100 text-success-800">
-                                        Activo
-                                    </span>
+                                    <x-badge tone="success">Activo</x-badge>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                        Inactivo
-                                    </span>
+                                    <x-badge tone="neutral">Inactivo</x-badge>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-500 text-center">
@@ -227,39 +223,37 @@
                            <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="flex items-center gap-2 justify-center">
                                     @if ($customer->trashed())
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="eye"
                                             wire:click="$dispatch('open-view-customer-modal', { customerId: {{ $customer->id }} })"
                                             aria-label="{{ __('Ver cliente') }}"
                                         />
 
                                         <div class="mt-2">
-                                            <span class="inline-flex items-center py-0.5 px-2 rounded-full text-xs font-medium bg-danger-100 text-danger-800">
-                                                {{ __('Cliente eliminado') }}
-                                            </span>
+                                            <x-badge tone="danger">{{ __('Cliente eliminado') }}</x-badge>
                                         </div>
                                     @else
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="pencil"
                                             wire:click="$dispatch('open-update-customer-modal', { customerId: {{ $customer->id }} })"
                                             aria-label="{{ __('Editar cliente') }}"
                                         />
-                                        
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="eye"
                                             wire:click="$dispatch('open-view-customer-modal', { customerId: {{ $customer->id }} })"
                                             aria-label="{{ __('Ver cliente') }}"
                                         />
 
-                                        <flux:button 
-                                            variant="ghost" 
-                                            size="sm" 
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
                                             icon="trash"
                                             class="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
                                             wire:click="$dispatch('open-delete-customer-modal', { customerId: {{ $customer->id }} })"
@@ -307,14 +301,14 @@
     <!-- Results Info -->
     <div class="flex items-center justify-between text-sm text-gray-500">
         <div>
-            Mostrando {{ $customers->firstItem() ?? 0 }} - {{ $customers->lastItem() ?? 0 }} 
+            Mostrando {{ $customers->firstItem() ?? 0 }} - {{ $customers->lastItem() ?? 0 }}
             de {{ $customers->total() }} clientes
         </div>
-        
+
         @if($search)
-            <button 
-                wire:click="$set('search', '')" 
-                class="text-primary-600 hover:text-primary-700"
+            <button
+                wire:click="$set('search', '')"
+                class="font-medium text-primary-700 hover:text-primary-800"
             >
                 Limpiar búsqueda
             </button>

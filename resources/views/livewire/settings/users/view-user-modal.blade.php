@@ -1,4 +1,4 @@
-<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-3 sm:p-4 rounded-none sm:rounded-xl overflow-y-auto max-h-[90vh]">
+<flux:modal wire:model="showViewModal" class="space-y-4 border-0 bg-background! mx-auto w-full max-w-[96vw] sm:max-w-sm md:max-w-md lg:max-w-xl p-4 sm:p-6 rounded-none sm:rounded-2xl overflow-y-auto max-h-[90vh]">
     <div class="flex items-center justify-between">
         <flux:heading size="lg">{{ __('Detalles del Usuario') }}</flux:heading>
     </div>
@@ -12,14 +12,7 @@
                 <div>
                     <h3 class="text-xl font-semibold">{{ $selectedUser->name }}</h3>
                     <p class="text-gray-600">{{ $selectedUser->email }}</p>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
-                        @if($selectedUser->role === 'admin') bg-yellow-100 text-yellow-800
-                        @elseif($selectedUser->role === 'coordinator') bg-secondary-100 text-secondary-800
-                        @else bg-blue-100 text-blue-800 @endif">
-                        @if($selectedUser->role === 'admin') {{ __('Administrador') }}
-                        @elseif($selectedUser->role === 'coordinator') {{ __('Coordinador') }}
-                        @else {{ __('Transportista') }} @endif
-                    </span>
+                    <x-role-badge :role="$selectedUser->role" />
                 </div>
             </div>
 
@@ -45,18 +38,18 @@
             </div>
 
             @livewire('notes.notes-displayer', [
-                'notable_type' => \App\Models\User::class, 
+                'notable_type' => \App\Models\User::class,
                 'notable_id' => $selectedUser->id
             ], key('notes-' . $selectedUser->id))
-        
+
 
             <div>
                 <h4 class="font-medium text-gray-900 mb-3">{{ __('Información del Sistema') }}</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <p><span class="font-medium">{{ __('Fecha de registro:') }}</span> {{ $selectedUser->created_at->format('d/m/Y H:i') }}</p>
                     <p><span class="font-medium">{{ __('Último acceso:') }}</span> {{ $selectedUser->last_login_at?->format('d/m/Y H:i') ?: __('Nunca') }}</p>
-                    <p><span class="font-medium">{{ __('Estado:') }}</span> 
-                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $selectedUser->active ? 'bg-green-100 text-green-800' : 'bg-danger-100 text-danger-800' }}">
+                    <p><span class="font-medium">{{ __('Estado:') }}</span>
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $selectedUser->active ? 'bg-success-100 text-success-800' : 'bg-danger-100 text-danger-800' }}">
                             {{ $selectedUser->active ? __('Activo') : __('Inactivo') }}
                         </span>
                     </p>
