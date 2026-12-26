@@ -15,6 +15,7 @@ class UpdateProductModal extends Component
 
     public string $name = '';
     public string $description = '';
+    public $cost = '';
 
     protected ProductService $productService;
 
@@ -33,6 +34,7 @@ class UpdateProductModal extends Component
         $this->selectedProductId = $product->id;
         $this->name = $product->name;
         $this->description = $product->description;
+        $this->cost = $product->cost ?? '';
         $this->resetValidation();
         $this->showUpdateModal = true;
     }
@@ -84,6 +86,7 @@ class UpdateProductModal extends Component
         return [
             'name' => $this->name,
             'description' => $this->description,
+            'cost' => $this->cost === '' ? null : $this->cost,
         ];
     }
 

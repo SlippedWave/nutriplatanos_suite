@@ -218,7 +218,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-500 text-center">
-                                {{ $customer->created_at->format('d/m/Y') }}
+                                {{ $customer->created_at->toLocal()->format('d/m/Y') }}
                             </td>
                            <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="flex items-center gap-2 justify-center">

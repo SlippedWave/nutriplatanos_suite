@@ -13,6 +13,7 @@ class CreateCameraModal extends Component
     public string $name = '';
     public string $location = '';
     public int $box_stock = 0;
+    public $min_stock = '';
 
     protected CameraService $cameraService;
 
@@ -28,7 +29,7 @@ class CreateCameraModal extends Component
 
     public function openCreateCameraModal()
     {
-        $this->reset(['name', 'location', 'box_stock']);
+        $this->reset(['name', 'location', 'box_stock', 'min_stock']);
         $this->showCreateModal = true;
         $this->resetValidation();
     }
@@ -79,6 +80,7 @@ class CreateCameraModal extends Component
             'name' => $this->name,
             'location' => $this->location,
             'box_stock' => $this->box_stock,
+            'min_stock' => $this->min_stock === '' ? null : $this->min_stock,
         ];
     }
 

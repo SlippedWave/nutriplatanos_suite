@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessTime;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Note;
@@ -160,7 +161,7 @@ class SalePaymentService
         return $this->addPayment($sale, [
             'sale_id' => $sale->id,
             'amount' => $remaining,
-            'payment_date' => now()->toDateString(),
+            'payment_date' => BusinessTime::today(),
             'payment_method' => 'cash',
             'route_id' => $sale->route_id,
             'notes' => 'Pago completo automático',
@@ -312,7 +313,7 @@ class SalePaymentService
         $newAmountFormatted = number_format($payment->amount, 2);
 
         $content = 'Pago actualizado de ' . $oldAmountFormatted . ' a ' . $newAmountFormatted;
-        $content .= ' el ' . now()->format('d/m/Y H:i');
+        $content .= ' el ' . now()->toLocal()->format('d/m/Y H:i');
 
         if ($user) {
             $content .= ' por ' . $user->name;
@@ -335,7 +336,7 @@ class SalePaymentService
         $amountFormatted = number_format($amount, 2);
 
         $content = 'Pago de ' . $amountFormatted . ' del ' . $paymentDate . ' eliminado';
-        $content .= ' el ' . now()->format('d/m/Y H:i');
+        $content .= ' el ' . now()->toLocal()->format('d/m/Y H:i');
 
         if ($user) {
             $content .= ' por ' . $user->name;
@@ -380,8 +381,8 @@ class SalePaymentService
     {
         return (float) Refund::query()
             ->where('settlement_method', 'cash')
-            ->when($startDate, fn ($q) => $q->whereDate('created_at', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->whereDate('created_at', '<=', $endDate))
+            ->when($startDate, fn ($q) => $q->where('created_at', '>=', BusinessTime::utcRange($startDate, $startDate)[0]))
+            ->when($endDate, fn ($q) => $q->where('created_at', '<=', BusinessTime::utcRange($endDate, $endDate)[1]))
             ->sum('settled_amount');
     }
 

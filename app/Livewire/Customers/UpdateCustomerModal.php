@@ -18,6 +18,7 @@ class UpdateCustomerModal extends Component
     public $phone = '';
     public $address = '';
     public $rfc = '';
+    public $payment_term_days = '';
     public $active = true;
     public $notes = '';
 
@@ -41,6 +42,7 @@ class UpdateCustomerModal extends Component
         $this->phone = $this->selectedCustomer->phone ?? '';
         $this->address = $this->selectedCustomer->address ?? '';
         $this->rfc = $this->selectedCustomer->rfc ?? '';
+        $this->payment_term_days = $this->selectedCustomer->payment_term_days ?? '';
         $this->active = $this->selectedCustomer->active;
 
         $this->showUpdateModal = true;
@@ -95,6 +97,7 @@ class UpdateCustomerModal extends Component
             'phone' => $this->phone,
             'address' => $this->address,
             'rfc' => $this->rfc,
+            'payment_term_days' => $this->payment_term_days === '' ? null : $this->payment_term_days,
             'active' => $this->active,
             'notes' => $this->notes,
         ];

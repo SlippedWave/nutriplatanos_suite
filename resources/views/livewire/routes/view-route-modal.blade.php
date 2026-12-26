@@ -12,7 +12,7 @@
                     </svg>
                 </span>
                 <div>
-                    <h3 class="text-xl font-semibold">{{ $selectedRoute->title ?? 'Ruta del ' . $selectedRoute->created_at->format('d/m/Y') }}</h3>
+                    <h3 class="text-xl font-semibold">{{ $selectedRoute->title ?? 'Ruta del ' . $selectedRoute->created_at->toLocal()->format('d/m/Y') }}</h3>
                     <p class="text-gray-600">{{ $selectedRoute->carrier_name ?? 'Sin transportista asignado' }}</p>
                 </div>
             </div>
@@ -22,14 +22,14 @@
                     @if($selectedRoute->title)
                         <p><strong>{{ __('Título:') }}</strong> {{ $selectedRoute->title }}</p>
                     @endif
-                    <p><strong>{{ __('Fecha:') }}</strong> {{ $selectedRoute->created_at->format('d/m/Y H:i') }}</p>
+                    <p><strong>{{ __('Fecha:') }}</strong> {{ $selectedRoute->created_at->toLocal()->format('d/m/Y H:i') }}</p>
                     <p><strong>{{ __('Transportista:') }}</strong> {{ $selectedRoute->carrier_name ?? 'No asignado' }}</p>
                     <p>
                         <strong>{{ __('Estado:') }}</strong>
                         <x-route-status :status="$selectedRoute->status" />
                     </p>
                     @if($selectedRoute->closed_at)
-                        <p><strong>{{ __('Cerrada:') }}</strong> {{ $selectedRoute->closed_at->format('d/m/Y H:i') }}</p>
+                        <p><strong>{{ __('Cerrada:') }}</strong> {{ $selectedRoute->closed_at->toLocal()->format('d/m/Y H:i') }}</p>
                     @endif
                 </div>
                 <div class="mt-3">

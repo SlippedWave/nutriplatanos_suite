@@ -17,6 +17,7 @@ class Product extends Model
     protected $fillable = [
         'name',
         'description',
+        'cost',
     ];
 
     /**
@@ -25,6 +26,7 @@ class Product extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'cost' => 'decimal:2',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

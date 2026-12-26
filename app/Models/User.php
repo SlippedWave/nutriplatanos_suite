@@ -25,6 +25,7 @@ class User extends Authenticatable
         'rfc',
         'email',
         'role',
+        'monthly_sales_goal',
         'active',
         'password',
         'address',
@@ -65,6 +66,7 @@ class User extends Authenticatable
             'last_modified_at' => 'datetime',
             'deleted_at' => 'datetime',
             'active' => 'boolean',
+            'monthly_sales_goal' => 'decimal:2',
             'password' => 'hashed',
         ];
     }

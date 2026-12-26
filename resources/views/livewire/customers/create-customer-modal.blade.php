@@ -19,6 +19,12 @@
             </flux:field>
         </div>
         <flux:textarea wire:model="address" label="{{ __('Dirección') }}" rows="2" class="text-[var(--color-text)]!" />
+        <flux:field>
+            <flux:label>{{ __('Días de crédito') }}</flux:label>
+            <flux:description>{{ __('Opcional. Días para pagar después de la venta; 0 es de contado. Vacío: no se marca como vencido.') }}</flux:description>
+            <flux:input wire:model="payment_term_days" type="number" min="0" max="365" class="text-[var(--color-text)]!" />
+            <flux:error name="payment_term_days" />
+        </flux:field>
 
         <flux:field>
             <flux:textarea wire:model="notes" label="{{ __('Notas adicionales') }}" class="text-[var(--color-text)]!" />

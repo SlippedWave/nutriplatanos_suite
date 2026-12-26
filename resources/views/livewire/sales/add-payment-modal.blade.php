@@ -20,7 +20,7 @@
                     </div>
                     <div>
                         <span class="text-gray-600">Fecha:</span>
-                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
+                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->toLocal()->format('d/m/Y') }}</span>
                     </div>
                     <div>
                         <span class="text-gray-600">Total:</span>
@@ -56,7 +56,7 @@
                 <!-- Payment Date -->
                 <flux:field>
                     <flux:input wire:model="payment_date" label="{{ __('Fecha de Pago') }}" type="date"
-                        max="{{ now()->toDateString() }}" required />
+                        max="{{ \App\Support\BusinessTime::today() }}" required />
                 </flux:field>
 
                 <!-- Payment Method -->

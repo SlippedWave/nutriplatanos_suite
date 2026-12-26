@@ -23,7 +23,7 @@
                 @foreach($routes as $route)
                     <flux:radio value="{{ $route->id }}"
                         label="{{ $route->title }}"
-                        description="{{ $route->created_at->format('d/m/Y') }} - {{ $route->carrier?->name ?? 'USUARIO ELIMINADO' }}"
+                        description="{{ $route->created_at->toLocal()->format('d/m/Y') }} - {{ $route->carrier?->name ?? 'USUARIO ELIMINADO' }}"
                     />
                 @endforeach
             </flux:radio.group>

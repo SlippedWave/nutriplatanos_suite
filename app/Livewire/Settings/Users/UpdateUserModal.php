@@ -23,6 +23,7 @@ class UpdateUserModal extends Component
     public string $emergency_contact_phone = '';
     public string $emergency_contact_relationship = '';
     public string $role = 'carrier';
+    public $monthly_sales_goal = '';
     public string $password = '';
     public string $password_confirmation = '';
     public bool $active = true;
@@ -53,6 +54,7 @@ class UpdateUserModal extends Component
         $this->emergency_contact_phone = $this->selectedUser->emergency_contact_phone ?? '';
         $this->emergency_contact_relationship = $this->selectedUser->emergency_contact_relationship ?? '';
         $this->role = $this->selectedUser->role;
+        $this->monthly_sales_goal = $this->selectedUser->monthly_sales_goal ?? '';
         $this->active = $this->selectedUser->active;
 
         $this->password = '';
@@ -117,6 +119,7 @@ class UpdateUserModal extends Component
             'emergency_contact_phone' => $this->emergency_contact_phone,
             'emergency_contact_relationship' => $this->emergency_contact_relationship,
             'role' => $this->role,
+            'monthly_sales_goal' => $this->monthly_sales_goal === '' ? null : $this->monthly_sales_goal,
             'password' => $this->password,
             'password_confirmation' => $this->password_confirmation,
             'active' => $this->active,

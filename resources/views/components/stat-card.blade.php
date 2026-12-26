@@ -1,4 +1,4 @@
-@props(['label', 'value', 'icon' => null, 'tone' => 'neutral', 'href' => null])
+@props(['label', 'value', 'icon' => null, 'tone' => 'neutral', 'href' => null, 'hint' => null])
 
 {{-- Tarjeta de una sola cifra. `tone` pinta el icono; el número queda neutro salvo en danger y success. --}}
 @php
@@ -25,6 +25,9 @@
     <div class="min-w-0 flex-1">
         <p class="text-sm text-gray-500">{{ $label }}</p>
         <p class="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums {{ $valueColor }}">{{ $value }}</p>
+        @if ($hint)
+            <p class="mt-0.5 text-xs text-gray-500">{{ $hint }}</p>
+        @endif
     </div>
     {{ $slot }}
 </{{ $tag }}>

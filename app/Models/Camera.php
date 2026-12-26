@@ -21,6 +21,7 @@ class Camera extends Model
         'name',
         'location',
         'box_stock',
+        'min_stock',
     ];
 
     /**
@@ -33,6 +34,7 @@ class Camera extends Model
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
         'box_stock' => 'integer',
+        'min_stock' => 'integer',
     ];
 
     /**
@@ -72,5 +74,11 @@ class Camera extends Model
     public function stockAdjustments()
     {
         return $this->hasMany(CameraStockAdjustment::class);
+    }
+
+    /** Without a minimum set, a camera never counts as low. */
+    public function isBelowMinimum(int $stock): bool
+    {
+        return $this->min_stock !== null && $stock < $this->min_stock;
     }
 }

@@ -13,7 +13,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <span class="text-sm font-medium text-gray-500">Fecha de Venta:</span>
-                        <p class="text-sm text-gray-900">{{ $selectedSale->created_at->format('d/m/Y H:i') }}</p>
+                        <p class="text-sm text-gray-900">{{ $selectedSale->created_at->toLocal()->format('d/m/Y H:i') }}</p>
                     </div>
 
                     <div>
@@ -174,7 +174,7 @@
                                 <div class="flex justify-between items-start">
                                     <p class="text-sm text-gray-900">{{ $note->content }}</p>
                                     <span class="text-xs text-gray-500 ml-2">
-                                        {{ $note->created_at->format('d/m/Y H:i') }}
+                                        {{ $note->created_at->toLocal()->format('d/m/Y H:i') }}
                                     </span>
                                 </div>
                                 @if ($note->user)

@@ -109,7 +109,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 text-center">
                                 <div class="text-sm font-medium text-gray-900">
-                                    {{ $route->title ?: 'Ruta del ' . $route->created_at->format('d/m/Y') }}
+                                    {{ $route->title ?: 'Ruta del ' . $route->created_at->toLocal()->format('d/m/Y') }}
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-center">
@@ -124,7 +124,7 @@
                             @endif
                             <td class="px-6 py-4 text-center">
                                 <div class="text-sm text-gray-900">
-                                    {{ $route->created_at->format('d/m/Y H:i') }}
+                                    {{ $route->created_at->toLocal()->format('d/m/Y H:i') }}
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-center">

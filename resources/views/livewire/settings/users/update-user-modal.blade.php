@@ -30,6 +30,12 @@
         </div>
 
         <flux:textarea wire:model="address" label="{{ __('Dirección') }}" rows="2" class="text-[var(--color-text)]!" />
+        <flux:field x-show="$wire.role === 'carrier'">
+            <flux:label>{{ __('Meta de ventas del mes') }}</flux:label>
+            <flux:description>{{ __('Opcional, para transportistas. Se compara con lo vendido en sus rutas.') }}</flux:description>
+            <flux:input wire:model="monthly_sales_goal" type="number" min="0" step="0.01" class="text-[var(--color-text)]!" />
+            <flux:error name="monthly_sales_goal" />
+        </flux:field>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <flux:input wire:model="emergency_contact" label="{{ __('Contacto de emergencia') }}" class="text-[var(--color-text)]!" />

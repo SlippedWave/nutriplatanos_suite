@@ -72,7 +72,7 @@ class ProductService
 
             DB::commit();
 
-            $this->createProductNote($product, 'Producto "' . $product->name . '" actualizado el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createProductNote($product, 'Producto "' . $product->name . '" actualizado el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
@@ -106,7 +106,7 @@ class ProductService
 
             $product->delete();
 
-            $this->createProductNote($product, 'Producto "' . $product->name . '" eliminado el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createProductNote($product, 'Producto "' . $product->name . '" eliminado el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             DB::commit();
 
@@ -129,6 +129,7 @@ class ProductService
         $rules = [
             'name' => 'required|string|max:255',
             'description' => 'required|string|max:1000',
+            'cost' => 'nullable|numeric|min:0|max:99999999',
         ];
 
         return validator($data, $rules)->validate();

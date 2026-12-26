@@ -21,6 +21,7 @@ class Customer extends Model
         'phone',
         'email',
         'rfc',
+        'payment_term_days',
         'active', // Indicates if the customer is active
     ];
 
@@ -37,6 +38,7 @@ class Customer extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'payment_term_days' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime', // Add this for soft deletes

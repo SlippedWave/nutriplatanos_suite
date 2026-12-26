@@ -2,6 +2,7 @@
 
 namespace App\Livewire\BoxAudit;
 
+use App\Support\BusinessTime;
 use App\Models\BoxMovement;
 use App\Models\Camera;
 use Livewire\Component;
@@ -48,11 +49,11 @@ class BoxMovementsTable extends Component
         }
 
         if ($this->startDate) {
-            $query->where('moved_at', '>=', $this->startDate . ' 00:00:00');
+            $query->where('moved_at', '>=', BusinessTime::utcRange($this->startDate, $this->startDate)[0]);
         }
 
         if ($this->endDate) {
-            $query->where('moved_at', '<=', $this->endDate . ' 23:59:59');
+            $query->where('moved_at', '<=', BusinessTime::utcRange($this->endDate, $this->endDate)[1]);
         }
 
         $movements = $query

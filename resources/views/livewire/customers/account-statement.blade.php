@@ -19,7 +19,7 @@
             <tbody class="divide-y divide-gray-200">
                 @forelse ($movements as $movement)
                     <tr>
-                        <td class="px-4 py-3 whitespace-nowrap text-gray-500">{{ $movement['date']->format('d/m/Y H:i') }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-gray-500">{{ $movement['date']->toLocal()->format('d/m/Y H:i') }}</td>
                         <td class="px-4 py-3 text-gray-900">{{ $movement['detail'] }}</td>
                         <td class="px-4 py-3 text-gray-500">#{{ $movement['sale_id'] }}</td>
                         <td class="px-4 py-3 whitespace-nowrap text-right font-medium {{ $movement['type'] === 'sale' ? 'text-gray-900' : 'text-success-700' }}">

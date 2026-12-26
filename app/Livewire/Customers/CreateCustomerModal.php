@@ -15,6 +15,7 @@ class CreateCustomerModal extends Component
     public $phone = '';
     public $address = '';
     public $rfc = '';
+    public $payment_term_days = '';
     public $active = true;
     public $notes = '';
 
@@ -33,7 +34,7 @@ class CreateCustomerModal extends Component
     {
         $this->resetValidation();
         $this->reset([
-                'name', 'email', 'phone', 'address', 'rfc', 'active', 'notes'
+                'name', 'email', 'phone', 'address', 'rfc', 'payment_term_days', 'active', 'notes'
         ]);
         $this->showCreateModal = true;
     }
@@ -87,6 +88,7 @@ class CreateCustomerModal extends Component
             'phone' => $this->phone,
             'address' => $this->address,
             'rfc' => $this->rfc,
+            'payment_term_days' => $this->payment_term_days === '' ? null : $this->payment_term_days,
             'active' => $this->active,
             'notes' => $this->notes,
         ];

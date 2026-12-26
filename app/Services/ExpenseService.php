@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessTime;
 use App\Models\Expense;
 use App\Models\Note;
 use App\Models\Route;
@@ -55,7 +56,7 @@ class ExpenseService
             }
 
             $expense->update($validated);
-            $this->createExpenseNote($expense, "Gasto actualizado el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
+            $this->createExpenseNote($expense, "Gasto actualizado el " . now()->toLocal()->format('d/m/Y H:i') . " por " . Auth::user()->name);
 
             if (!empty($data['notes'])) {
                 $this->createExpenseNote($expense, $data['notes']);
@@ -82,7 +83,7 @@ class ExpenseService
             }
 
             $expense->delete();
-            $this->createExpenseNote($expense, 'Gasto eliminado el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createExpenseNote($expense, 'Gasto eliminado el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return ['success' => true, 'type' => 'success', 'message' => 'Gasto eliminado exitosamente.'];
         });
@@ -136,10 +137,7 @@ class ExpenseService
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [
-                $startDate . ' 00:00:00',
-                $endDate . ' 23:59:59',
-            ]);
+            $query->whereBetween('created_at', BusinessTime::utcRange($startDate, $endDate));
         }
 
         return $query->sum('amount');
@@ -206,10 +204,7 @@ class ExpenseService
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [
-                $startDate . ' 00:00:00',
-                $endDate . ' 23:59:59',
-            ]);
+            $query->whereBetween('created_at', BusinessTime::utcRange($startDate, $endDate));
         }
 
         return $query->with(['route', 'user'])->orderBy($sortField, $sortDirection)

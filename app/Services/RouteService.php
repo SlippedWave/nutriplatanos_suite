@@ -146,7 +146,7 @@ class RouteService
             $routeData = collect($validated)->except('boxMovements', 'notes')->toArray();
             $route->update($routeData);
 
-            $this->createRouteNote($route, "Ruta actualizada el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
+            $this->createRouteNote($route, "Ruta actualizada el " . now()->toLocal()->format('d/m/Y H:i') . " por " . Auth::user()->name);
             // Update box movements if provided
             $route->boxMovements()->delete();
             $this->createBoxMovements($route, $validated['boxMovements'] ?? []);
@@ -201,7 +201,7 @@ class RouteService
             ]);
 
             $this->createBoxMovements($route, $data['boxMovements'] ?? []);
-            $this->createRouteNote($route, "Ruta cerrada el " . now()->format('d/m/Y H:i'));
+            $this->createRouteNote($route, "Ruta cerrada el " . now()->toLocal()->format('d/m/Y H:i'));
 
             return [
                 'success' => true,
@@ -254,7 +254,7 @@ class RouteService
             // Soft delete the route
             $route->delete();
 
-            $this->createRouteNote($route, "Ruta eliminada el " . now()->format('d/m/Y H:i'));
+            $this->createRouteNote($route, "Ruta eliminada el " . now()->toLocal()->format('d/m/Y H:i'));
 
             DB::commit();
 

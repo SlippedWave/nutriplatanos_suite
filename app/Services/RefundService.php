@@ -47,7 +47,7 @@ class RefundService
             $this->syncCredit($sale, $refund, 0.0);
             $sale->recalculateRefundTotals();
 
-            $this->createRefundNote($refund, 'Devolución creada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createRefundNote($refund, 'Devolución creada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
@@ -72,7 +72,7 @@ class RefundService
             $this->syncCredit($sale, $refund, $previousCredit);
             $sale->recalculateRefundTotals();
 
-            $this->createRefundNote($refund, 'Devolución actualizada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createRefundNote($refund, 'Devolución actualizada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
@@ -100,7 +100,7 @@ class RefundService
             $refund->delete();
             $sale->recalculateRefundTotals();
 
-            $this->createRefundNote($refund, 'Devolución eliminada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createRefundNote($refund, 'Devolución eliminada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return ['success' => true, 'type' => 'success', 'message' => 'Devolución eliminada exitosamente.'];
         });

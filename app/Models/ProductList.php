@@ -13,11 +13,13 @@ class ProductList extends Model
         'product_id',
         'quantity',
         'price_per_unit',
+        'unit_cost',
     ];
 
     protected $casts = [
         'quantity' => 'decimal:2',
         'price_per_unit' => 'decimal:2',
+        'unit_cost' => 'decimal:2',
         'total_price' => 'decimal:2',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

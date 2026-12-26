@@ -191,10 +191,10 @@
                             <!-- Created At Column -->
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 <div class="text-sm text-gray-900">
-                                    {{ $user->created_at->format('d/m/Y') }}
+                                    {{ $user->created_at->toLocal()->format('d/m/Y') }}
                                 </div>
                                 <div class="text-sm text-gray-500">
-                                    {{ $user->created_at->format('H:i') }}
+                                    {{ $user->created_at->toLocal()->format('H:i') }}
                                 </div>
                             </td>
 
@@ -202,10 +202,10 @@
                             <td class="px-6 py-4 max-w-[220px] text-center">
                                 @if($user->last_login_at)
                                     <div class="text-sm text-gray-900">
-                                        {{ $user->last_login_at->format('d/m/Y') }}
+                                        {{ $user->last_login_at->toLocal()->format('d/m/Y') }}
                                     </div>
                                     <div class="text-sm text-gray-500">
-                                        {{ $user->last_login_at->format('H:i') }}
+                                        {{ $user->last_login_at->toLocal()->format('H:i') }}
                                     </div>
                                     @if($user->last_login_ip)
                                         <div class="text-xs text-gray-400">

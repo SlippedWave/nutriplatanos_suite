@@ -19,7 +19,7 @@ new class extends Component {
 
         if ($this->activeRoute) {
             $this->heading = 'Ruta Activa: ' . $this->activeRoute->title;
-            $this->subheading = 'Gestionando ruta del ' . $this->activeRoute->created_at->format('d M Y');
+            $this->subheading = 'Gestionando ruta del ' . $this->activeRoute->created_at->toLocal()->format('d M Y');
             return $this->redirectRoute('routes.show', ['route' => $this->activeRoute->id]);
         } else {
             $this->heading = 'Crear Nueva Ruta';
