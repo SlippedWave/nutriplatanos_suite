@@ -46,8 +46,8 @@
             <div>
                 <h4 class="font-medium text-gray-900 mb-3">{{ __('Información del Sistema') }}</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <p><span class="font-medium">{{ __('Fecha de registro:') }}</span> {{ $selectedUser->created_at->format('d/m/Y H:i') }}</p>
-                    <p><span class="font-medium">{{ __('Último acceso:') }}</span> {{ $selectedUser->last_login_at?->format('d/m/Y H:i') ?: __('Nunca') }}</p>
+                    <p><span class="font-medium">{{ __('Fecha de registro:') }}</span> {{ $selectedUser->created_at->toLocal()->format('d/m/Y H:i') }}</p>
+                    <p><span class="font-medium">{{ __('Último acceso:') }}</span> {{ $selectedUser->last_login_at?->toLocal()->format('d/m/Y H:i') ?: __('Nunca') }}</p>
                     <p><span class="font-medium">{{ __('Estado:') }}</span>
                         <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $selectedUser->active ? 'bg-success-100 text-success-800' : 'bg-danger-100 text-danger-800' }}">
                             {{ $selectedUser->active ? __('Activo') : __('Inactivo') }}

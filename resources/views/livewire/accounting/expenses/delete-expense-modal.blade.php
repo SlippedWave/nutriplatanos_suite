@@ -30,7 +30,7 @@
                         </svg>
                     </span>
                     <div>
-                        <p class="font-medium">{{ $selectedExpense->description ?? 'Gasto del ' . $selectedExpense->created_at->format('d/m/Y') }}</p>
+                        <p class="font-medium">{{ $selectedExpense->description ?? 'Gasto del ' . $selectedExpense->created_at->toLocal()->format('d/m/Y') }}</p>
                         <p class="text-sm text-gray-600">{{ $selectedExpense->amount ?? 'Sin monto asignado' }}</p>
                     </div>
                 </div>

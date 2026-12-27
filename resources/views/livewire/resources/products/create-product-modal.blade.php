@@ -18,6 +18,12 @@
                         <flux:textarea wire:model="description" label="{{ __('Descripción') }}" type="text"
                             placeholder="Describe el producto" class="text-[var(--color-text)]!" />
                     </flux:field>
+                    <flux:field>
+                        <flux:label>{{ __('Costo de compra') }}</flux:label>
+                        <flux:description>{{ __('Opcional. Lo que pagas por unidad; sirve para calcular el margen de las ventas nuevas.') }}</flux:description>
+                        <flux:input wire:model="cost" type="number" min="0" step="0.01" class="text-[var(--color-text)]!" />
+                        <flux:error name="cost" />
+                    </flux:field>
                 </div>
                 <div class="flex justify-end mt-4">
                     <flux:button type="submit"

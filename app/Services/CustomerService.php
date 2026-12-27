@@ -57,7 +57,7 @@ class CustomerService
             DB::beginTransaction();
 
             $customer->update($validated);
-            $this->createCustomerNote($customer, "Cliente actualizado el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
+            $this->createCustomerNote($customer, "Cliente actualizado el " . now()->toLocal()->format('d/m/Y H:i') . " por " . Auth::user()->name);
 
             if (!empty($validated['notes'])) {
                 $this->createCustomerNote($customer, $validated['notes']);
@@ -106,7 +106,7 @@ class CustomerService
             $customer->delete();
 
             // Add a note about the deletion
-            $this->createCustomerNote($customer, "Cliente eliminado el " . now()->format('d/m/Y H:i'));
+            $this->createCustomerNote($customer, "Cliente eliminado el " . now()->toLocal()->format('d/m/Y H:i'));
 
             DB::commit();
 
@@ -139,7 +139,7 @@ class CustomerService
             // Permanently delete the customer
             $customer->forceDelete();
 
-            $this->createCustomerNote($customer, "Cliente eliminado permanentemente el " . now()->format('d/m/Y H:i'));
+            $this->createCustomerNote($customer, "Cliente eliminado permanentemente el " . now()->toLocal()->format('d/m/Y H:i'));
 
             DB::commit();
 
@@ -208,6 +208,7 @@ class CustomerService
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:500'],
             'rfc' => ['nullable', 'string', 'max:13'],
+            'payment_term_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'active' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];

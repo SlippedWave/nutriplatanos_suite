@@ -36,7 +36,11 @@ new class extends Component {
 ?>
 <section class="w-full">
     <livewire:alerts.message-banner wire:key="message-banner-routes" banner-id="routes" />
-    <x-layouts.routes.layout :heading="$selectedRoute->title ?? 'Detalles de la Ruta'" :subheading="'Información detallada de la ruta creada el ' . $selectedRoute->created_at->format('d/m/Y')">
+    <x-layouts.routes.layout :heading="$selectedRoute->title ?? 'Detalles de la Ruta'" :subheading="'Información detallada de la ruta creada el ' . $selectedRoute->created_at->toLocal()->format('d/m/Y')">
+        {{-- "Nueva venta" en el panel llega aquí con ?nueva_venta=1 --}}
+        @if (request()->boolean('nueva_venta') && $selectedRoute->isActive())
+            <div x-data x-init="history.replaceState(history.state, '', location.pathname); setTimeout(() => Livewire.dispatch('open-create-sale-modal'))"></div>
+        @endif
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 class="text-xl font-semibold text-gray-900">Detalles de la Ruta</h2>
             @if($selectedRoute->isActive())
@@ -64,8 +68,8 @@ new class extends Component {
 
         <x-card class="mt-2">
             <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <x-detail-item label="Nombre">{{ $selectedRoute->title ?? 'Ruta creada en ' . $selectedRoute->created_at->format('d/m/Y') }}</x-detail-item>
-                <x-detail-item label="Inició">{{ $selectedRoute->created_at->format('d/m/Y H:i') }}</x-detail-item>
+                <x-detail-item label="Nombre">{{ $selectedRoute->title ?? 'Ruta creada en ' . $selectedRoute->created_at->toLocal()->format('d/m/Y') }}</x-detail-item>
+                <x-detail-item label="Inició">{{ $selectedRoute->created_at->toLocal()->format('d/m/Y H:i') }}</x-detail-item>
                 @if($selectedRoute->status)
                     <x-detail-item label="Estado"><x-route-status :status="$selectedRoute->status" /></x-detail-item>
                 @endif
@@ -180,7 +184,7 @@ new class extends Component {
                                             {{ $contentLabel }}
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-500">
-                                            {{ $movement->moved_at->format('d/m/Y H:i') }}
+                                            {{ $movement->moved_at->toLocal()->format('d/m/Y H:i') }}
                                         </td>
                                         <td class="px-4 py-3 text-sm">
                                             @if($superseded)

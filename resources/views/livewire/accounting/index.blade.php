@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BusinessTime;
 use Livewire\Volt\Component;
 use Livewire\Attributes\On;
 
@@ -47,11 +48,11 @@ new class extends Component {
                     <p class="text-sm">
                         <span class="font-medium">Filtro activo:</span>
                         @if($dateFilter === 'today')
-                            Hoy ({{ \Carbon\Carbon::parse(now()->startOfDay()->toDateString())->format('d/m/Y') }})
+                            Hoy ({{ BusinessTime::now()->startOfDay()->format('d/m/Y') }})
                         @elseif($dateFilter === 'week')
-                            Esta semana ({{ \Carbon\Carbon::parse(now()->startOfWeek()->toDateString())->format('d/m') }} - {{ \Carbon\Carbon::parse(now()->endOfWeek()->toDateString())->format('d/m/Y') }})
+                            Esta semana ({{ BusinessTime::now()->startOfWeek()->format('d/m') }} - {{ BusinessTime::now()->endOfWeek()->format('d/m/Y') }})
                         @elseif($dateFilter === 'month')
-                            Este mes ({{ \Carbon\Carbon::parse(now()->startOfMonth()->toDateString())->format('M Y') }})
+                            Este mes ({{ BusinessTime::now()->startOfMonth()->format('M Y') }})
                         @endif
                     </p>
                 </div>

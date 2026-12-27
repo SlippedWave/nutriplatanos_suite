@@ -14,7 +14,7 @@
     <ul class="list-disc pl-5 space-y-2">
         @forelse ($query as $note)
             <li class="text-sm text-gray-700">
-                <span class="font-semibold">{{ $note->created_at->format('d/m/Y H:i') }}:</span> {{ $note->content }}
+                <span class="font-semibold">{{ $note->created_at->toLocal()->format('d/m/Y H:i') }}:</span> {{ $note->content }}
             </li>
         @empty
             <li class="text-sm text-gray-500">No hay notas registradas.</li>

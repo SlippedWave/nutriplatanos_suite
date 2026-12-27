@@ -74,7 +74,7 @@
                         @endphp
                         <tr class="{{ $superseded ? 'opacity-40 bg-gray-50' : 'hover:bg-gray-50' }}">
                             <td class="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
-                                {{ $movement->moved_at->format('d/m/Y H:i') }}
+                                {{ $movement->moved_at->toLocal()->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 <x-movement-type :type="$movement->movement_type" />

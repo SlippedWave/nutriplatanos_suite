@@ -20,6 +20,7 @@ class CreateUserModal extends Component
     public string $emergency_contact_phone = '';
     public string $emergency_contact_relationship = '';
     public string $role = 'carrier';
+    public $monthly_sales_goal = '';
     public string $password = '';
     public string $password_confirmation = '';
     public bool $active = true;
@@ -41,7 +42,7 @@ class CreateUserModal extends Component
         $this->reset([
             'name', 'email', 'phone', 'curp', 'rfc', 'address',
             'emergency_contact', 'emergency_contact_phone', 'emergency_contact_relationship',
-            'role', 'password', 'password_confirmation', 'active', 'notes'
+            'role', 'monthly_sales_goal', 'password', 'password_confirmation', 'active', 'notes'
         ]);
         $this->showCreateModal = true;
         $this->resetValidation();
@@ -102,6 +103,7 @@ class CreateUserModal extends Component
             'emergency_contact_phone' => $this->emergency_contact_phone,
             'emergency_contact_relationship' => $this->emergency_contact_relationship,
             'role' => $this->role,
+            'monthly_sales_goal' => $this->monthly_sales_goal === '' ? null : $this->monthly_sales_goal,
             'password' => $this->password,
             'password_confirmation' => $this->password_confirmation,
             'active' => $this->active,

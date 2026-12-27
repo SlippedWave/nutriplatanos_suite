@@ -12,6 +12,7 @@ class CreateProductModal extends Component
 
     public string $name = '';
     public string $description = '';
+    public $cost = '';
 
     protected ProductService $productService;
 
@@ -27,7 +28,7 @@ class CreateProductModal extends Component
     public function openCreateProductModal()
     {
         $this->showCreateModal = true;
-        $this->reset(['name', 'description']);
+        $this->reset(['name', 'description', 'cost']);
         $this->resetValidation();
     }
 
@@ -78,6 +79,7 @@ class CreateProductModal extends Component
         return [
             'name' => $this->name,
             'description' => $this->description,
+            'cost' => $this->cost === '' ? null : $this->cost,
         ];
     }
 

@@ -68,6 +68,7 @@ class UserService
             'emergency_contact_phone' => 'nullable|string|max:20',
             'emergency_contact_relationship' => 'nullable|string|max:50',
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            'monthly_sales_goal' => 'nullable|numeric|min:0|max:9999999999',
             'password' => $userId ? 'nullable|string|min:8|confirmed' : 'required|string|min:8|confirmed',
             'notes' => 'nullable|string|max:1000',
         ])->validate();
@@ -91,7 +92,7 @@ class UserService
             DB::beginTransaction();
 
             $user->update($validated);
-            $this->createUserNote($user, "Usuario actualizado el " . now()->format('d/m/Y H:i') . " por " . Auth::user()->name);
+            $this->createUserNote($user, "Usuario actualizado el " . now()->toLocal()->format('d/m/Y H:i') . " por " . Auth::user()->name);
 
             DB::commit();
 
@@ -136,7 +137,7 @@ class UserService
             $user->delete();
 
             // Optionally, add a note about the deletion
-            $this->createUserNote($user, "Usuario eliminado por {$currentUser->name} el " . now()->format('d/m/Y H:i'));
+            $this->createUserNote($user, "Usuario eliminado por {$currentUser->name} el " . now()->toLocal()->format('d/m/Y H:i'));
 
             DB::commit();
 
@@ -161,7 +162,7 @@ class UserService
 
             $user->restore();
 
-            $this->createUserNote($user, "Usuario restaurado el " . now()->format('d/m/Y H:i'));
+            $this->createUserNote($user, "Usuario restaurado el " . now()->toLocal()->format('d/m/Y H:i'));
 
             DB::commit();
 

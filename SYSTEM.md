@@ -298,6 +298,25 @@ Components communicate via Livewire's browser event system:
 
 ---
 
+## Dashboard
+
+`DashboardService` computes every figure on `/dashboard`; `resources/views/dashboard/` has one partial per audience.
+
+| Role | Sees |
+|---|---|
+| Carrier | `carrier`: route of the day, cash to hand in, boxes on the truck, sales goal, unpaid sales on their routes |
+| Coordinator | `operations`: active routes, receivables by age, boxes held by customers, camera stock |
+| Admin | `business` (month vs. same days last month, margin, weekly chart, results and rankings) plus `operations` |
+
+- **Sold** is net of refunds. **Collected** leaves out payments made with customer credit.
+- **Cash to hand in** counts only cash payments, cash refunds and route expenses registered by the carrier.
+- Optional fields, where null means "not set": `products.cost`, `customers.payment_term_days`, `cameras.min_stock`, `users.monthly_sales_goal`.
+- `product_lists.unit_cost` stores the product cost at the time of the sale. Sales with any product without cost are left out of the margin.
+
+**Dates:** timestamps are stored in UTC. Use `App\Support\BusinessTime` for "today", "this week" and "this month", and `->toLocal()` before showing a timestamp. The zone is `app.business_timezone` (`APP_BUSINESS_TIMEZONE`, default `America/Mexico_City`).
+
+---
+
 ## Key Flows
 
 ### 1. Starting a Route

@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Timestamps stay in UTC; "today", "this month" and displayed times use this one.
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'America/Mexico_City'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

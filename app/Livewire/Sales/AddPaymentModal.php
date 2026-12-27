@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Sales;
 
+use App\Support\BusinessTime;
 use App\Models\Route;
 use App\Models\Sale;
 use App\Models\SalePayment;
@@ -80,7 +81,7 @@ class AddPaymentModal extends Component
 
         $this->selectedSale = $sale;
         $this->showAddPaymentModal = true;
-        $this->payment_date = now()->toDateString();
+        $this->payment_date = BusinessTime::today();
         $this->payment_route_id = $this->contextRouteId ?? '';
         $this->reset([
             'amount',

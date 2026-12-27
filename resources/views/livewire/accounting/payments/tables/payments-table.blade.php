@@ -45,7 +45,7 @@
                     @forelse($payments as $payment)
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                                {{ $payment->created_at->format('d/m/Y H:i') }}
+                                {{ $payment->created_at->toLocal()->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                                 {{ optional($payment->route)->title ?? 'Ruta eliminada' }}

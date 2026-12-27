@@ -33,7 +33,7 @@
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between">
                         <span class="text-gray-500">Fecha:</span>
-                        <span class="text-gray-900">{{ $selectedSale->created_at->format('d/m/Y H:i') }}</span>
+                        <span class="text-gray-900">{{ $selectedSale->created_at->toLocal()->format('d/m/Y H:i') }}</span>
                     </div>
 
                     <div class="flex justify-between">

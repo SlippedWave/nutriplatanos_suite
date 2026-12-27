@@ -67,7 +67,7 @@ class CameraService
 
             DB::commit();
 
-            $this->createCameraNote($camera, 'Cámara "' . $camera->name . '" actualizada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createCameraNote($camera, 'Cámara "' . $camera->name . '" actualizada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return [
                 'success' => true,
@@ -99,7 +99,7 @@ class CameraService
             DB::beginTransaction();
             $camera->delete();
 
-            $this->createCameraNote($camera, 'Cámara "' . $camera->name . '" eliminada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createCameraNote($camera, 'Cámara "' . $camera->name . '" eliminada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
             DB::commit();
 
             return [
@@ -123,6 +123,7 @@ class CameraService
             'name' => 'required|string|max:255',
             'location' => 'required|string|max:255',
             'box_stock' => 'required|integer|min:0',
+            'min_stock' => 'nullable|integer|min:0|max:1000000',
         ];
 
         return validator($data, $rules)->validate();

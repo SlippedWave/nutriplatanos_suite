@@ -146,7 +146,7 @@
                     @forelse($sales as $sale)
                         <tr class="hover:bg-gray-50 {{ $sale->trashed() ? 'opacity-60' : '' }}">
                             <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                                {{ $sale->created_at->format('d/m/Y H:i') }}
+                                {{ $sale->created_at->toLocal()->format('d/m/Y H:i') }}
                                 @if ($sale->trashed())
                                     <div class="text-xs text-danger-500 mt-1">Eliminada</div>
                                 @endif

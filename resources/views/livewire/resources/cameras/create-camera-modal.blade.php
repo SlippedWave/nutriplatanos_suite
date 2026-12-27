@@ -25,6 +25,12 @@
                         <flux:input wire:model="box_stock" type="number" min="0"
                             placeholder="0" class="text-[var(--color-text)]!" />
                     </flux:field>
+                    <flux:field>
+                        <flux:label>{{ __('Mínimo de cajas') }}</flux:label>
+                        <flux:description>{{ __('Opcional. El panel avisa cuando la cámara tenga menos cajas.') }}</flux:description>
+                        <flux:input wire:model="min_stock" type="number" min="0"  class="text-[var(--color-text)]!" />
+                        <flux:error name="min_stock" />
+                    </flux:field>
                 </div>
                 <div class="flex justify-end mt-4">
                     <flux:button type="submit" variant="primary" wire:loading.attr="disabled"

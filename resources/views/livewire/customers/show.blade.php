@@ -34,7 +34,10 @@ new class extends Component {
             @if($customer->address)
                 <x-detail-item label="Dirección">{{ $customer->address }}</x-detail-item>
             @endif
-            <x-detail-item label="Cliente desde">{{ $customer->created_at->format('d/m/Y') }}</x-detail-item>
+            <x-detail-item label="Cliente desde">{{ $customer->created_at->toLocal()->format('d/m/Y') }}</x-detail-item>
+            @if($customer->payment_term_days !== null)
+                <x-detail-item label="Días de crédito">{{ $customer->payment_term_days === 0 ? 'De contado' : $customer->payment_term_days . ' días' }}</x-detail-item>
+            @endif
             <x-detail-item label="Saldo de cajas">
                 {{ $customer->getBoxBalance() }}
                 <button

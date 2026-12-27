@@ -35,7 +35,7 @@ class CreateRouteModal extends Component
     public function mount()
     {
         $this->user = Auth::user();
-        $this->title = 'Ruta del día ' . now()->format('d M Y');
+        $this->title = 'Ruta del día ' . now()->toLocal()->format('d M Y');
         $this->cameras = Camera::select('id', 'name')->orderBy('name')->get();
         $this->carriers = User::select('id', 'name')->orderBy('name')->get();
         $this->carrier_id = $this->user->id;
@@ -58,7 +58,7 @@ class CreateRouteModal extends Component
 
     private function resetFormFields(): void
     {
-        $this->title = 'Ruta del día ' . now()->format('d M Y');
+        $this->title = 'Ruta del día ' . now()->toLocal()->format('d M Y');
         $this->carrier_id = $this->user->id;
         $this->notes = null;
         $this->boxMovements = [];

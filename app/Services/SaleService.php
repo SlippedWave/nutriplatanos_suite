@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessTime;
 use App\Models\Sale;
 use App\Models\ProductList;
 use App\Models\Product;
@@ -54,7 +55,7 @@ class SaleService
             if ($upfrontAmount > 0) {
                 $this->payments->recordPayment($sale, [
                     'amount' => $upfrontAmount,
-                    'payment_date' => now()->toDateString(),
+                    'payment_date' => BusinessTime::today(),
                     'payment_method' => $validated['payment_method'] ?? 'cash',
                     'route_id' => $validated['route_id'],
                 ]);
@@ -121,13 +122,15 @@ class SaleService
                 'boxes_returned' => (int) ($validated['box_balance_returned'] ?? 0),
             ]);
 
+            // Keep the cost each product had when it was sold.
+            $costs = $sale->productList()->get()->mapWithKeys(fn ($line) => [$line->product_id => $line->unit_cost])->all();
             $sale->productList()->delete();
-            $this->createProductList($sale, $validated['products']);
+            $this->createProductList($sale, $validated['products'], $costs);
 
             // Re-derive refund totals and payment status against the new lines.
             $sale->recalculateRefundTotals();
 
-            $this->createSaleNote($sale, 'Venta actualizada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createSaleNote($sale, 'Venta actualizada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
             if (!empty($validated['notes'])) {
                 $this->createSaleNote($sale, $validated['notes']);
             }
@@ -155,7 +158,7 @@ class SaleService
             }
 
             $sale->delete();
-            $this->createSaleNote($sale, 'Venta eliminada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createSaleNote($sale, 'Venta eliminada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return ['success' => true, 'type' => 'success', 'message' => 'Venta eliminada exitosamente.'];
         });
@@ -190,7 +193,7 @@ class SaleService
             }
 
             $sale->restore();
-            $this->createSaleNote($sale, 'Venta restaurada el ' . now()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
+            $this->createSaleNote($sale, 'Venta restaurada el ' . now()->toLocal()->format('d/m/Y H:i') . ' por ' . Auth::user()->name);
 
             return ['success' => true, 'type' => 'success', 'message' => 'Venta restaurada exitosamente.'];
         });
@@ -230,10 +233,7 @@ class SaleService
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [
-                $startDate . ' 00:00:00',
-                $endDate . ' 23:59:59',
-            ]);
+            $query->whereBetween('created_at', BusinessTime::utcRange($startDate, $endDate));
         }
 
         if ($showPendingAndPartialSales && $customerId === null) {
@@ -248,10 +248,7 @@ class SaleService
                 });
             }
             if ($startDate && $endDate) {
-                $secondaryQuery->whereBetween('created_at', [
-                    $startDate . ' 00:00:00',
-                    $endDate . ' 23:59:59',
-                ]);
+                $secondaryQuery->whereBetween('created_at', BusinessTime::utcRange($startDate, $endDate));
             }
 
             $query = $query->union($secondaryQuery);
@@ -290,7 +287,7 @@ class SaleService
 
         return [
             'customer_name' => $sale->customer->name ?? 'Cliente eliminado',
-            'route_title' => $sale->route->title ?? 'Ruta del ' . $sale->route->created_at->format('d/m/Y'),
+            'route_title' => $sale->route->title ?? 'Ruta del ' . $sale->route->created_at->toLocal()->format('d/m/Y'),
             'user_name' => $sale->user->name ?? 'Usuario eliminado',
             'total_amount' => $totalAmount,
             'total_items' => $totalItems,
@@ -398,10 +395,7 @@ class SaleService
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [
-                $startDate . ' 00:00:00',
-                $endDate . ' 23:59:59',
-            ]);
+            $query->whereBetween('created_at', BusinessTime::utcRange($startDate, $endDate));
         }
 
         // Text search across relations similar to searchSales
@@ -523,13 +517,16 @@ class SaleService
         ]);
     }
 
-    private function createProductList(Sale $sale, array $products): void
+    private function createProductList(Sale $sale, array $products, array $previousCosts = []): void
     {
+        $costs = $previousCosts + Product::whereIn('id', array_column($products, 'product_id'))->pluck('cost', 'id')->all();
+
         foreach ($products as $productData) {
             ProductList::create([
                 'product_id' => $productData['product_id'],
                 'quantity' => $productData['quantity'],
                 'price_per_unit' => $productData['price_per_unit'],
+                'unit_cost' => $costs[$productData['product_id']] ?? null,
                 'listable_type' => Sale::class,
                 'listable_id' => $sale->id,
             ]);

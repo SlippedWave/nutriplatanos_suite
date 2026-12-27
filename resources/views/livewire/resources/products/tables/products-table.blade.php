@@ -39,6 +39,10 @@
                             </div>
                         </th>
                         <th
+                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Costo
+                        </th>
+                        <th
                             class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer">
                             <div class="flex items-center justify-center">
                                 <span>Acciones</span>
@@ -55,6 +59,9 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                                 {{ $product->description }}
                             </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-center {{ $product->cost === null ? 'text-gray-400' : 'text-gray-900' }}">
+                                {{ $product->cost === null ? 'Sin costo' : \App\Support\Money::format((float) $product->cost) }}
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                                 <flux:button variant="ghost" size="sm" icon="pencil"
                                     wire:click="$dispatch('open-update-product-modal', {id: {{ $product->id }}})"
@@ -66,7 +73,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="px-6 py-4 text-center text-sm text-gray-500">
+                            <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">
                                 No hay productos registrados.
                             </td>
                         </tr>

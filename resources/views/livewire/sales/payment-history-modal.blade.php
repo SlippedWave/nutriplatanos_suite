@@ -17,7 +17,7 @@
                     </div>
                     <div>
                         <span class="text-gray-600">Fecha:</span>
-                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->format('d/m/Y') }}</span>
+                        <span class="text-gray-900 font-medium">{{ $selectedSale->created_at->toLocal()->format('d/m/Y') }}</span>
                     </div>
                     <div>
                         <span class="text-gray-600">Total:</span>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BusinessTime;
 use Livewire\Volt\Component;
 use App\Models\Camera;
 use App\Models\BoxMovement;
@@ -24,10 +25,11 @@ new class extends Component {
         $totalBoxesInCameras = $cameras->sum(fn($c) => max(0, $c->getCurrentStock()));
         $totalMovements = BoxMovement::count();
         $totalAdjustments = CameraStockAdjustment::count();
+        $today = BusinessTime::utcRange(BusinessTime::today(), BusinessTime::today());
         $todayOut = BoxMovement::where('movement_type', 'warehouse_to_route')
-            ->whereDate('moved_at', today())->sum('quantity');
+            ->whereBetween('moved_at', $today)->sum('quantity');
         $todayIn = BoxMovement::where('movement_type', 'route_to_warehouse')
-            ->whereDate('moved_at', today())->sum('quantity');
+            ->whereBetween('moved_at', $today)->sum('quantity');
 
         $customersWithBalance = Customer::where('active', true)
             ->get()
@@ -67,8 +69,8 @@ new class extends Component {
                         <p class="text-xs text-gray-500">{{ $camera->location }}</p>
                     </div>
                     <div class="text-right">
-                        <p class="text-xl font-bold {{ $stock <= 0 ? 'text-danger-600' : 'text-gray-800' }}">{{ $stock }}</p>
-                        <p class="text-xs text-gray-500">cajas</p>
+                        <p class="text-xl font-bold {{ $stock <= 0 || $camera->isBelowMinimum($stock) ? 'text-danger-600' : 'text-gray-800' }}">{{ $stock }}</p>
+                        <p class="text-xs text-gray-500">cajas{{ $camera->min_stock !== null ? " · mín. {$camera->min_stock}" : '' }}</p>
                     </div>
                     <flux:button
                         variant="ghost"
